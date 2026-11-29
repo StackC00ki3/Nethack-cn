@@ -3935,9 +3935,9 @@ optfn_statushilites(int optidx UNUSED, int req, boolean negated, char *opts,
     if (req == get_val) {
 #ifdef STATUS_HILITES
         if (!iflags.hilite_delta)
-            Strcpy(opts, "0 (off: don't highlight status fields)");
+            Strcpy(opts, "0 (关: 不高亮状态栏)");
         else
-            Sprintf(opts, "%ld (on: highlight status for %ld turns)",
+            Sprintf(opts, "%ld (开: 高亮状态栏持续%ld回合)",
                     iflags.hilite_delta, iflags.hilite_delta);
 #else
         Strcpy(opts, "unsupported");
@@ -5159,6 +5159,12 @@ optfn_boolean(int optidx, int req, boolean negated, char *opts, char *op)
             give_opt_msg = FALSE;
             break;
 #endif
+#ifdef WIN32CON
+        case opt_windowsterminal:
+            iflags.wt_how =
+                (negated) ? wt_in_config_negated : wt_in_config_not_negated;
+            break;
+#endif
         default:
             break;
         }
@@ -5268,6 +5274,11 @@ optfn_boolean(int optidx, int req, boolean negated, char *opts, char *op)
             break;
         case opt_accessiblemsg:
             a11y.msg_loc.x = a11y.msg_loc.y = 0;
+            break;
+        case opt_wraptext:
+#if defined(CURSES_GRAPHICS)
+            go.opt_need_redraw = TRUE;
+#endif
             break;
         default:
             break;
