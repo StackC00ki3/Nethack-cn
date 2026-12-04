@@ -315,12 +315,12 @@ WEAPON("bardiche", "long poleaxe", "大战斧", "长战斧",
        0, 0, 1,  4, 120,   7,  4,  4, 0, S,   P_POLEARMS, IRON, HI_METAL,
                                                         BARDICHE),
         /* +1d4 small, +2d4 large */
-WEAPON("voulge", "pole cleaver", "长斧", "极切肉刀",
+WEAPON("voulge", "pole cleaver", "长斧", "长柄切肉刀",
        0, 0, 1,  4, 125,   5,  4,  4, 0, S,   P_POLEARMS, IRON, HI_METAL,
                                                         VOULGE),
         /* +d4 both */
 /* curved/hooked */
-WEAPON("fauchard", "pole sickle", "斩矛", "极镰刀", 
+WEAPON("fauchard", "pole sickle", "斩矛", "长柄镰刀", 
        0, 0, 1,  6,  60,   5,  6,  8, 0, P|S, P_POLEARMS, IRON, HI_METAL,
                                                         FAUCHARD),
 WEAPON("guisarme", "pruning hook", "长勾刀", "修枝刀",
