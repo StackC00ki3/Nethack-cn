@@ -2206,8 +2206,13 @@ show_conduct(int final)
                 Sprintf(eos(buf), " (%ld个", u.uconduct.wisharti);
 
             Sprintf(eos(buf), "%s)",
-                    //(u.uconduct.wisharti == 1L) ? "1 神器" :
-                                                  "神器");
+                    //(u.uconduct.wisharti == 1L) ? "an artifact" :
+                                                "神器");
+            if (u.uconduct.failed_wishes) {
+                Sprintf(eos(buf), ", %ld个失败%s",
+                        u.uconduct.failed_wishes,
+                        (u.uconduct.failed_wishes > 1L) ? "" : "");
+            }
         }
         you_have_X(buf);
 

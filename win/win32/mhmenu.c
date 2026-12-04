@@ -1282,6 +1282,7 @@ onListChar(HWND hWnd, HWND hwndList, WORD ch)
     PNHMenuWindow data;
     int curIndex, topIndex, pageSize;
     boolean is_accelerator = FALSE;
+    WORD menucmd;
 
     data = (PNHMenuWindow) GetWindowLongPtr(hWnd, GWLP_USERDATA);
 
@@ -1295,25 +1296,27 @@ onListChar(HWND hWnd, HWND hwndList, WORD ch)
 
     /* Don't use switch if input matched an accelerator.  Sometimes
      * accelerators can conflict with menu actions.  For example, when
-     * engraving the extra choice of using fingers matches MENU_UNSELECT_ALL.
+     * engraving the extra choice of using fingers matches MENUCMD_UNSELECT_ALL.
      */
     if (is_accelerator)
         goto accelerator;
 
-    switch (ch) {
-    case MENU_FIRST_PAGE:
+    menucmd = get_menu_key_cmd(ch);
+
+    switch (menucmd) {
+    case MENUCMD_FIRST_PAGE:
         i = 0;
         ListView_SetItemState(hwndList, i, LVIS_FOCUSED, LVIS_FOCUSED);
         ListView_EnsureVisible(hwndList, i, FALSE);
         return -2;
 
-    case MENU_LAST_PAGE:
+    case MENUCMD_LAST_PAGE:
         i = max(0, data->menui.menu.size - 1);
         ListView_SetItemState(hwndList, i, LVIS_FOCUSED, LVIS_FOCUSED);
         ListView_EnsureVisible(hwndList, i, FALSE);
         return -2;
 
-    case MENU_NEXT_PAGE:
+    case MENUCMD_NEXT_PAGE:
         topIndex = ListView_GetTopIndex(hwndList);
         pageSize = ListView_GetCountPerPage(hwndList);
         curIndex = ListView_GetNextItem(hwndList, -1, LVNI_FOCUSED);
@@ -1325,7 +1328,7 @@ onListChar(HWND hWnd, HWND hwndList, WORD ch)
         ListView_EnsureVisible(hwndList, i, FALSE);
         return -2;
 
-    case MENU_PREVIOUS_PAGE:
+    case MENUCMD_PREVIOUS_PAGE:
         topIndex = ListView_GetTopIndex(hwndList);
         pageSize = ListView_GetCountPerPage(hwndList);
         curIndex = ListView_GetNextItem(hwndList, -1, LVNI_FOCUSED);
@@ -1337,7 +1340,7 @@ onListChar(HWND hWnd, HWND hwndList, WORD ch)
         ListView_EnsureVisible(hwndList, i, FALSE);
         break;
 
-    case MENU_SELECT_ALL:
+    case MENUCMD_SELECT_ALL:
         if (data->how == PICK_ANY) {
             reset_menu_count(hwndList, data);
             for (i = 0; i < data->menui.menu.size; i++) {
@@ -1350,7 +1353,7 @@ onListChar(HWND hWnd, HWND hwndList, WORD ch)
         }
         break;
 
-    case MENU_UNSELECT_ALL:
+    case MENUCMD_UNSELECT_ALL:
         if (data->how == PICK_ANY) {
             reset_menu_count(hwndList, data);
             for (i = 0; i < data->menui.menu.size; i++) {
@@ -1363,7 +1366,7 @@ onListChar(HWND hWnd, HWND hwndList, WORD ch)
         }
         break;
 
-    case MENU_INVERT_ALL:
+    case MENUCMD_INVERT_ALL:
         if (data->how == PICK_ANY) {
             reset_menu_count(hwndList, data);
             for (i = 0; i < data->menui.menu.size; i++) {
@@ -1378,7 +1381,7 @@ onListChar(HWND hWnd, HWND hwndList, WORD ch)
         }
         break;
 
-    case MENU_SELECT_PAGE:
+    case MENUCMD_SELECT_PAGE:
         if (data->how == PICK_ANY) {
             int from, to;
             reset_menu_count(hwndList, data);
@@ -1396,7 +1399,7 @@ onListChar(HWND hWnd, HWND hwndList, WORD ch)
         }
         break;
 
-    case MENU_UNSELECT_PAGE:
+    case MENUCMD_UNSELECT_PAGE:
         if (data->how == PICK_ANY) {
             int from, to;
             reset_menu_count(hwndList, data);
@@ -1414,7 +1417,7 @@ onListChar(HWND hWnd, HWND hwndList, WORD ch)
         }
         break;
 
-    case MENU_INVERT_PAGE:
+    case MENUCMD_INVERT_PAGE:
         if (data->how == PICK_ANY) {
             int from, to;
             reset_menu_count(hwndList, data);
@@ -1434,7 +1437,7 @@ onListChar(HWND hWnd, HWND hwndList, WORD ch)
         }
         break;
 
-    case MENU_SEARCH:
+    case MENUCMD_SEARCH:
         if (data->how == PICK_ANY || data->how == PICK_ONE) {
             char buf[BUFSZ];
 
@@ -1467,53 +1470,57 @@ onListChar(HWND hWnd, HWND hwndList, WORD ch)
         }
         return -2;
 
-    case ' ': {
-        if (GetNHApp()->regNetHackMode) {
-            /* NetHack mode: Scroll down one page,
-               ends menu when on last page. */
-            SCROLLINFO si;
-
-            si.cbSize = sizeof(SCROLLINFO);
-            si.fMask = SIF_POS | SIF_RANGE | SIF_PAGE;
-            GetScrollInfo(hwndList, SB_VERT, &si);
-            if ((si.nPos + (int) si.nPage) > (si.nMax - si.nMin)) {
-                /* We're at the bottom: dismiss. */
-                data->done = 1;
-                data->result = 0;
-                return -2;
-            }
-            /* We're not at the bottom: page down. */
-            topIndex = ListView_GetTopIndex(hwndList);
-            pageSize = ListView_GetCountPerPage(hwndList);
-            curIndex = ListView_GetNextItem(hwndList, -1, LVNI_FOCUSED);
-            /* Focus down one page */
-            i = min(curIndex + pageSize, data->menui.menu.size - 1);
-            ListView_SetItemState(hwndList, i, LVIS_FOCUSED, LVIS_FOCUSED);
-            /* Scrollpos down one page */
-            i = min(topIndex + (2 * pageSize - 1), data->menui.menu.size - 1);
-            ListView_EnsureVisible(hwndList, i, FALSE);
-
-            return -2;
-        } else {
-            /* Windows mode: ends menu for PICK_ONE/PICK_NONE
-               select item for PICK_ANY */
-            if (data->how == PICK_ONE || data->how == PICK_NONE) {
-                data->done = 1;
-                data->result = 0;
-                return -2;
-            } else if (data->how == PICK_ANY) {
-                i = ListView_GetNextItem(hwndList, -1, LVNI_FOCUSED);
-                if (i >= 0) {
-                    SelectMenuItem(
-                        hwndList, data, i,
-                        NHMENU_IS_SELECTED(data->menui.menu.items[i]) ? 0 : -1);
-                }
-            }
-        }
-    } break;
+     break;
 
     accelerator:
     default:
+
+        if (ch == ' ') {
+            if (GetNHApp()->regNetHackMode) {
+                /* NetHack mode: Scroll down one page,
+                   ends menu when on last page. */
+                SCROLLINFO si;
+
+                si.cbSize = sizeof(SCROLLINFO);
+                si.fMask = SIF_POS | SIF_RANGE | SIF_PAGE;
+                GetScrollInfo(hwndList, SB_VERT, &si);
+                if ((si.nPos + (int) si.nPage) > (si.nMax - si.nMin)) {
+                    /* We're at the bottom: dismiss. */
+                    data->done = 1;
+                    data->result = 0;
+                    return -2;
+                }
+                /* We're not at the bottom: page down. */
+                topIndex = ListView_GetTopIndex(hwndList);
+                pageSize = ListView_GetCountPerPage(hwndList);
+                curIndex = ListView_GetNextItem(hwndList, -1, LVNI_FOCUSED);
+                /* Focus down one page */
+                i = min(curIndex + pageSize, data->menui.menu.size - 1);
+                ListView_SetItemState(hwndList, i, LVIS_FOCUSED, LVIS_FOCUSED);
+                /* Scrollpos down one page */
+                i = min(topIndex + (2 * pageSize - 1), data->menui.menu.size - 1);
+                ListView_EnsureVisible(hwndList, i, FALSE);
+
+                return -2;
+            } else {
+                /* Windows mode: ends menu for PICK_ONE/PICK_NONE
+                   select item for PICK_ANY */
+                if (data->how == PICK_ONE || data->how == PICK_NONE) {
+                    data->done = 1;
+                    data->result = 0;
+                    return -2;
+                } else if (data->how == PICK_ANY) {
+                    i = ListView_GetNextItem(hwndList, -1, LVNI_FOCUSED);
+                    if (i >= 0) {
+                        SelectMenuItem(
+                            hwndList, data, i,
+                            NHMENU_IS_SELECTED(data->menui.menu.items[i]) ? 0 : -1);
+                    }
+                }
+            }
+            break;
+        }
+
         if (strchr(data->menui.menu.gacc, ch)
             && !(ch == '0' && data->menui.menu.counting)) {
             /* matched a group accelerator */
@@ -1792,17 +1799,17 @@ NHMenuTextWndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         break;
 
     case WM_CHAR:
-        switch(wParam) {
-        case MENU_FIRST_PAGE:
+        switch(get_menu_key_cmd(wParam)) {
+        case MENUCMD_FIRST_PAGE:
             SendMessage(hWnd, EM_SCROLL, SB_TOP, 0);
             return 0;
-        case MENU_LAST_PAGE:
+        case MENUCMD_LAST_PAGE:
             SendMessage(hWnd, EM_SCROLL, SB_BOTTOM, 0);
             return 0;
-        case MENU_NEXT_PAGE:
+        case MENUCMD_NEXT_PAGE:
             SendMessage(hWnd, EM_SCROLL, SB_PAGEDOWN, 0);
             return 0;
-        case MENU_PREVIOUS_PAGE:
+        case MENUCMD_PREVIOUS_PAGE:
             SendMessage(hWnd, EM_SCROLL, SB_PAGEUP, 0);
             return 0;
         }

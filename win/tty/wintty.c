@@ -312,17 +312,6 @@ static void ttyinv_populate_slot(struct WinDesc *, int, int,
                                  const char *, uint32, int);
 #endif /* TTY_PERM_INVENT */
 
-/*
- * A string containing all the default commands -- to add to a list
- * of acceptable inputs.
- */
-static const char default_menu_cmds[] = {
-    MENU_FIRST_PAGE,    MENU_LAST_PAGE,   MENU_NEXT_PAGE,
-    MENU_PREVIOUS_PAGE, MENU_SELECT_ALL,  MENU_UNSELECT_ALL,
-    MENU_INVERT_ALL,    MENU_SELECT_PAGE, MENU_UNSELECT_PAGE,
-    MENU_INVERT_PAGE,   MENU_SEARCH,      0 /* null terminator */
-};
-
 #ifdef TTY_TILES_ESCCODES
 static int vt_tile_current_window = -2;
 
@@ -1793,9 +1782,17 @@ process_menu_window(winid window, struct WinDesc *cw)
             }
             Strcat(resp, " ");                  /* next page or end */
             Strcat(resp, "0123456789\033\n\r"); /* counts, quit */
-            Strcat(resp, gm.mapped_menu_cmds);
-            Strcat(resp, default_menu_cmds);
+            {
+                int i;
+                char tmpbuff[2];
 
+                tmpbuff[1] = '\0';
+                for (i = 0; i < SIZE(gm.mapped_menu_cmds); i++)
+                    if (gm.mapped_menu_cmds[i].cmd) {
+                        tmpbuff[0] = gm.mapped_menu_cmds[i].key;
+                        Strcat(resp, tmpbuff);
+                    }
+            }
             if (cw->npages > 1)
                 Sprintf(cw->morestr, "(%d of %d)", curr_page + 1,
                         (int) cw->npages);
@@ -1819,8 +1816,6 @@ process_menu_window(winid window, struct WinDesc *cw)
                happens to match a mapped menu command (such as ':' to
                look inside a container vs ':' to search) */
             morc = MENU_EXPLICIT_CHOICE;
-        else
-            morc = map_menu_cmd(morc);
 
         switch (morc) {
         case '0':
@@ -1880,8 +1875,20 @@ process_menu_window(winid window, struct WinDesc *cw)
         case '\r':
             finished = TRUE;
             break;
+        case MENU_EXPLICIT_CHOICE:
+            morc = really_morc;
+            FALLTHROUGH;
         case ' ':
-        case MENU_NEXT_PAGE:
+        default:
+            int menucmd = get_menu_key_cmd(morc);
+
+            if (morc == ' ')
+                menucmd = MENUCMD_NEXT_PAGE;
+
+            switch (menucmd) {
+            case MENUCMD_NONE:
+                break;
+        case MENUCMD_NEXT_PAGE:
             if (cw->npages > 0 && curr_page != cw->npages - 1) {
                 previous_page_lines = page_lines;
                 curr_page++;
@@ -1891,36 +1898,36 @@ process_menu_window(winid window, struct WinDesc *cw)
                 finished = TRUE;
             }
             break;
-        case MENU_PREVIOUS_PAGE:
+        case MENUCMD_PREVIOUS_PAGE:
             if (cw->npages > 0 && curr_page != 0) {
                 --curr_page;
                 page_start = 0;
             }
             break;
-        case MENU_FIRST_PAGE:
+        case MENUCMD_FIRST_PAGE:
             if (cw->npages > 0 && curr_page != 0) {
                 page_start = 0;
                 curr_page = 0;
             }
             break;
-        case MENU_LAST_PAGE:
+        case MENUCMD_LAST_PAGE:
             if (cw->npages > 0 && curr_page != cw->npages - 1) {
                 page_start = 0;
                 curr_page = cw->npages - 1;
             }
             break;
-        case MENU_SELECT_PAGE:
+        case MENUCMD_SELECT_PAGE:
             if (cw->how == PICK_ANY)
                 set_all_on_page(window, page_start, page_end);
             break;
-        case MENU_UNSELECT_PAGE:
+        case MENUCMD_UNSELECT_PAGE:
             unset_all_on_page(window, page_start, page_end);
             break;
-        case MENU_INVERT_PAGE:
+        case MENUCMD_INVERT_PAGE:
             if (cw->how == PICK_ANY)
                 invert_all_on_page(window, page_start, page_end, 0, -1L);
             break;
-        case MENU_SELECT_ALL:
+        case MENUCMD_SELECT_ALL:
             if (cw->how == PICK_ANY) {
                 /* entries on the current page need screen updating */
                 set_all_on_page(window, page_start, page_end);
@@ -1938,7 +1945,7 @@ process_menu_window(winid window, struct WinDesc *cw)
                 }
             } /* if PICK_ANY */
             break;
-        case MENU_UNSELECT_ALL:
+        case MENUCMD_UNSELECT_ALL:
             /* entries on the current page need screen updating */
             unset_all_on_page(window, page_start, page_end);
             /* unset the rest; entries on current page will be skipped
@@ -1955,11 +1962,11 @@ process_menu_window(winid window, struct WinDesc *cw)
                 curr->count = -1;
             }
             break;
-        case MENU_INVERT_ALL:
+        case MENUCMD_INVERT_ALL:
             if (cw->how == PICK_ANY)
                 invert_all(window, page_start, page_end, 0, -1L);
             break;
-        case MENU_SEARCH:
+        case MENUCMD_SEARCH:
             if (cw->how == PICK_NONE) {
                 tty_nhbell();
                 break;
@@ -1992,11 +1999,12 @@ process_menu_window(winid window, struct WinDesc *cw)
                 }
             }
             break;
-        case MENU_EXPLICIT_CHOICE:
-            morc = really_morc;
-            FALLTHROUGH;
-        /*FALLTHRU*/
-        default:
+            default:
+                break;
+            }
+            if (menucmd != MENUCMD_NONE)
+                break;
+
             if (cw->how == PICK_NONE || !strchr(resp, morc)) {
                 /* unacceptable input received */
                 tty_nhbell();
@@ -4422,6 +4430,10 @@ tty_change_color(int color UNUSED, long rgb UNUSED, int reverse UNUSED)
 void
 tty_raw_print(const char *str)
 {
+#if defined(WIN32CON)
+    boolean WTactive = wincon_WindowsTerminalActive();
+#endif
+
     HUPSKIP();
     if (ttyDisplay)
         ttyDisplay->rawprint++;
@@ -4429,16 +4441,33 @@ tty_raw_print(const char *str)
         iflags.raw_printed++;
     print_vt_code2(AVTC_SELECT_WINDOW, NHW_BASE);
 #if defined(MICRO) || defined(WIN32CON)
-    msmsg("%s\n", str);
-#else
+#if defined(WIN32CON)
+    if (!WTactive) {
+#endif
+        msmsg("%s\n", str);
+#if defined(WIN32CON)
+    } else {
+#endif
+#endif /* MICRO || WIN32CON */
+#if !defined(MICRO)
     puts(str);
     (void) fflush(stdout);
+#if defined(WIN32CON)
+    puts("\r\n");
 #endif
+#endif /* MICRO */
+#if defined(WIN32CON)
+    }
+#endif /* WIN32CON */
 }
 
 void
 tty_raw_print_bold(const char *str)
 {
+#if defined(WIN32CON)
+    boolean WTactive = wincon_WindowsTerminalActive();
+#endif
+
     HUPSKIP();
     if (ttyDisplay)
         ttyDisplay->rawprint++;
@@ -4447,17 +4476,43 @@ tty_raw_print_bold(const char *str)
     print_vt_code2(AVTC_SELECT_WINDOW, NHW_BASE);
     term_start_raw_bold();
 #if defined(MICRO) || defined(WIN32CON)
+#if defined(WIN32CON)
+    if (!WTactive) {
+#endif
     msmsg("%s", str);
-#else
+#if defined(WIN32CON)
+    } else {
+#endif
+#endif /* MICRO || WIN32CON */
+#if !defined(MICRO)
     (void) fputs(str, stdout);
+#if defined(WIN32CON)
+        puts("\r\n");
+#endif
+#endif /* MICRO */
+#if defined(WIN32CON)
+    }
 #endif
     term_end_raw_bold();
 #if defined(MICRO) || defined(WIN32CON)
+#if defined(WIN32CON)
+    if (!WTactive) {
+#endif
     msmsg("\n");
-#else
+#if defined(WIN32CON)
+    } else {
+#endif
+#endif /* MICRO || WIN32CON */
+#if !defined(MICRO)
     puts("");
     (void) fflush(stdout);
+#if defined(WIN32CON)
+    puts("\r\n");
 #endif
+#endif /* MICRO */
+#if defined(WIN32CON)
+    }
+#endif /* WIN32CON */
 }
 
 int

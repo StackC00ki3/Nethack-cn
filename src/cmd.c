@@ -2364,6 +2364,7 @@ handler_rebind_keys_add(boolean keyfirst)
     destroy_nhwindow(win);
     if (npick > 0) {
         struct Cmd_bind *prevcmd;
+        const struct ext_func_tab *prevec;
 
         i = picks->item.a_int;
         free((genericptr_t) picks);
@@ -2399,13 +2400,15 @@ handler_rebind_keys_add(boolean keyfirst)
         }
 
         prevcmd = cmdbind_get(key);
+        /* binding "nothing" frees prevcmd, so note its command first */
+        prevec = prevcmd ? prevcmd->cmd : (const struct ext_func_tab *) 0;
 
         if (bind_key(key, cmdstr, TRUE)) {
-            if (prevcmd && prevcmd->cmd != ec) {
+            if (prevec && prevec != ec) {
                 pline("已将按键'%s'从\"%s\"更改为\"%s\".",
-                      key2txt(key, buf2), prevcmd->cmd->ef_txt, cmdstr);
-            } else if (!prevcmd) {
-                pline("已将键'%s'绑定到\"%s\".",
+                      key2txt(key, buf2), prevec->ef_txt, cmdstr);
+            } else if (!prevec) {
+                pline("已将按键'%s'绑定到\"%s\".",
                       key2txt(key, buf2), cmdstr);
             }
         } else {

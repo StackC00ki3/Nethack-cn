@@ -4681,7 +4681,7 @@ status_hilite_menu_fld(int fld)
         any = cg.zeroany;
         any.a_int = -1;
         add_menu(tmpwin, &nul_glyphinfo, &any, 'X', 0, ATR_NONE, clr,
-                 "移除选中的突出显示项", MENU_ITEMFLAGS_NONE);
+                 "移除选中的突出显示项", MENU_ITEMFLAGS_SKIPINVERT);
     }
 
 #ifndef SCORE_ON_BOTL
@@ -4696,8 +4696,8 @@ status_hilite_menu_fld(int fld)
     {
         any = cg.zeroany;
         any.a_int = -2;
-        add_menu(tmpwin, &nul_glyphinfo, &any, 'Z', 0, ATR_NONE, clr,
-                 "添加新的突出显示规则", MENU_ITEMFLAGS_NONE);
+        add_menu(tmpwin, &nul_glyphinfo, &any, 'Z', 0, ATR_NONE,
+                 clr, "添加新的突出显示规则", MENU_ITEMFLAGS_SKIPINVERT);
     }
 
     Sprintf(buf, "当前 %s 突出显示: ", fldname_ui[fld]);

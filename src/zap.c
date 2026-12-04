@@ -41,6 +41,8 @@ staticfn boolean destroyable(struct obj *, int);
 
 staticfn void wishcmdassist(int);
 staticfn void wish_history_menu(char *);
+staticfn void tally_wish(char *, struct obj *,
+                         long oldwishconduct[3]) NONNULLARG1;
 
 #define ZT_MAGIC_MISSILE (AD_MAGM - 1)
 #define ZT_FIRE (AD_FIRE - 1)
@@ -6366,15 +6368,18 @@ void
 makewish(void)
 {
     char buf[BUFSZ] = DUMMY;
-    char bufcpy[BUFSZ], wish[BUFSZ], promptbuf[QBUFSZ];
-    struct obj *otmp, nothing;
-    long maybe_LL_arti;
+    char bufcpy[BUFSZ], promptbuf[QBUFSZ];
+    struct obj *otmp;
     int tries = 0;
-    long oldwisharti = u.uconduct.wisharti;
+    long oldwishconduct[3] = { u.uconduct.wishes, u.uconduct.wisharti,
+                               u.uconduct.failed_wishes };
 
     svc.context.resume_wish = 0;
+    gt.tallied_wish = FALSE;
     promptbuf[0] = '\0';
-    nothing = cg.zeroobj; /* lint suppression; only its address matters */
+    pseudoobj[pseudo_nothing] = pseudoobj[pseudo_hands] =
+        pseudoobj[pseudo_terrain] = pseudoobj[pseudo_failedwish] =
+            pseudoobj[pseudo_failedterrain] = cg.zeroobj;
     if (flags.verbose)
         You("可以许愿一件物品.");
  retry:
@@ -6404,12 +6409,15 @@ makewish(void)
     }
     /*
      *  Note: if they wished for and got a non-object successfully,
-     *  otmp == &hands_obj.  That includes an artifact which has been
-     *  denied. Wishing for "nothing" requires a separate value to remain
-     *  distinct.
+     *  otmp == &pseudoobj[pseudo_hands].
+     *  An attempt to [wizmode] wish for a trap or terrain and fails returns
+     *  &pseudoobj[pseudo_failedterrain].
+     *  A wish for an artifact which has been denied returns
+     *  &pseudoobj[pseudo_failedwish].
+     *  Wishing for "nothing" returns &pseudoobj[pseudo_nothing].
      */
     strcpy(bufcpy, buf);
-    otmp = readobjnam(buf, &nothing);
+    otmp = readobjnam(buf, &pseudoobj[pseudo_nothing]);
     if (!otmp) {
         pline("游戏中不存在你描述的物品.");
         if (++tries < MAXWISHTRY)
@@ -6418,59 +6426,98 @@ makewish(void)
         otmp = readobjnam((char *) 0, (struct obj *) 0);
         if (!otmp)
             return; /* for safety; should never happen */
-    } else if (otmp == &nothing) {
+    } else if (otmp == &pseudoobj[pseudo_nothing]) {
         /* explicitly wished for "nothing", presumably attempting
            to retain wishless conduct */
         livelog_printf(LL_WISH, "放弃了一次许愿");
         return;
-    } else if (otmp == &hands_obj) {
-        wish_history_add(bufcpy);
+    } else if (otmp == &pseudoobj[pseudo_terrain]) {
         /* wizard mode terrain wish: skip livelogging, etc */
-        return;
+        /* don't return; drop down to tally_wish() */
+    } else if (otmp == &pseudoobj[pseudo_failedwish]) {
+       /* placeholder: livelog_printf(LL_WISH,
+                                      "tried, but failed to make a wish"); */
+        /* don't return; drop down to tally_wish() */
+    } else if (otmp == &pseudoobj[pseudo_failedterrain]) {
+        /* wizard mode terrain wish: skip livelogging, etc */
+        /* don't return; drop down to tally_wish() */
     }
+
     wish_history_add(bufcpy);
 
-    if (otmp->oartifact) {
+    if (otmp->oartifact) {  /* won't be true for Is_pseudoobj(otmp) */
         /* update artifact bookkeeping; doesn't produce a livelog event */
         artifact_origin(otmp, ONAME_WISH | ONAME_KNOW_ARTI);
     }
 
-    /* wisharti conduct handled in readobjnam() */
-    maybe_LL_arti = ((oldwisharti < u.uconduct.wisharti) ? LL_ARTIFACT : 0L);
-    Snprintf(wish, sizeof wish, "\"%s\", 得到了\"%s\"", bufcpy, doname(otmp));
-    /* KMH, conduct */
-    if (!u.uconduct.wishes++)
-        livelog_printf((LL_CONDUCT | LL_WISH | maybe_LL_arti),
-                       "许下了%s的第一个愿望 - %s", uhis(), wish);
-    else if (!oldwisharti && u.uconduct.wisharti)
-        livelog_printf((LL_CONDUCT | LL_WISH | LL_ARTIFACT),
-                       "许下了%s的第一个神器愿望 - %s", uhis(), wish);
-    else
-        livelog_printf((LL_WISH | maybe_LL_arti), "许愿了%s", wish);
-    /* TODO? maybe generate a second event describing what was received since
-       these just echo player's request rather than show actual result */
+    tally_wish(bufcpy, otmp, oldwishconduct);
+    if (Is_pseudoobj(otmp))
+        return;
 
+    /* only real objects beyond this point */
     if (otmp->otyp == CORPSE && !u_safe_from_fatal_corpse(otmp, st_all))
         otmp->wishedfor = 1;
 
-    const char *verb = ((Is_airlevel(&u.uz) || u.uinwater)
-                        ? "滑落"
+    const char *verb = ((Is_airlevel(&u.uz) || u.uinwater) ? "滑落"
                         : (otmp->otyp == CORPSE && otmp->wishedfor)
-                          ? "实体化" : "掉"),
-               *oops_msg = (u.uswallow
-                            ? "哦不! 你够不到%s!"
+                            ? "实体化"
+                            : "掉"),
+               *oops_msg = (u.uswallow ? "哦不! 你够不到%s!"
                             : (Is_airlevel(&u.uz) || Is_waterlevel(&u.uz)
                                || levl[u.ux][u.uy].typ < IRONBARS
                                || levl[u.ux][u.uy].typ >= ICE)
-                               ? "哦不! %s出了你的身边!"
-                               : !(otmp->otyp == CORPSE && otmp->wishedfor)
-                                 ? "哦不! %s到了地上!"
-                                 : "小心! %s在了地上!");
-
+                                ? "哦不! %s出了你的身边!"
+                            : !(otmp->otyp == CORPSE && otmp->wishedfor)
+                                ? "哦不! %s到了地上!"
+                                : "小心! %s在了地上!");
     /* The(aobjnam()) is safe since otmp is unidentified -dlc */
     (void) hold_another_object(otmp, oops_msg, The(aobjnam(otmp, verb)),
-                               (const char *) 0);
+                                (const char *) 0);
+
     u.ublesscnt += rn1(100, 50); /* the gods take notice */
+ }
+
+staticfn void
+tally_wish(char *bufcpy, struct obj *otmp, long oldwishconduct[3])
+{
+    /*
+     * oldwishconduct[0] = u.uconduct.wishes before wish
+     * oldwishconduct[1] = u.uconduct.wisharti before wish
+     * oldwishconduct[2] = u.uconduct.failed_wishes before wish
+     */
+    long maybe_LL_arti;
+    char wish[BUFSZ];
+
+    if (!gt.tallied_wish) {
+        /* wisharti conduct handled in readobjnam() */
+        maybe_LL_arti =
+            ((oldwishconduct[1] < u.uconduct.wisharti) ? LL_ARTIFACT : 0L);
+
+        if (!Is_pseudoobj(otmp)) {
+            Snprintf(wish, sizeof wish, "\"%s\", 得到了\"%s\"", bufcpy,
+                     doname(otmp));
+        } else {
+            Snprintf(wish, sizeof wish, "\"%s\"", bufcpy);
+        }
+
+        if (!u.uconduct.wishes++)
+            livelog_printf((LL_CONDUCT | LL_WISH | maybe_LL_arti),
+                           "许下了%s的第一个愿望 - %s", uhis(), wish);
+        else if (oldwishconduct[1] < u.uconduct.wisharti)
+            livelog_printf((LL_CONDUCT | LL_WISH | LL_ARTIFACT),
+                           "许下了%s%s神器愿望 - %s",
+                           !oldwishconduct[1] ? uhis() : "一个",
+                           !oldwishconduct[1] ? "的第一个" : "",
+                           wish);
+        if (oldwishconduct[2] < u.uconduct.failed_wishes)
+            livelog_printf((LL_WISH | maybe_LL_arti), "许愿%s失败", wish);
+
+        /* TODO? maybe generate a second event describing what was received
+         * since these just echo player's request rather than show actual
+         * result
+         */
+        gt.tallied_wish = TRUE;
+    }
 }
 
 /* Fills buf with the appropriate string for this ray.
