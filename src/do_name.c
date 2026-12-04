@@ -299,11 +299,11 @@ do_oname(struct obj *obj)
         return;
     }
 
-    Sprintf(qbuf, "你想要把%s%s%s",
+    Sprintf(qbuf, "你想要把%s%s",
             (obj->oartifact && !undiscovered_artifact(obj->oartifact))
             ? "" : is_plural(obj) ? "这些" : "这", 
             (obj->oartifact && !undiscovered_artifact(obj->oartifact))
-            ? "" : is_plural(obj) ? "" : obj_classifier(obj);
+            ? "" : is_plural(obj) ? "" : obj_classifier(obj));
     (void) safe_qbuf(qbuf, qbuf, "命名为什么?", obj, xname, simpleonames, "item");
     /* use getlin() to get a name string from the player */
     if (!name_from_player(buf, qbuf, safe_oname(obj)))
