@@ -2602,7 +2602,7 @@ in_container(struct obj *obj)
         return 0;
     } else if (obj->owornmask & (W_ARMOR | W_ACCESSORY)) {
         Norep("你不能%s你正在穿戴的东西.",
-              Icebox ? "冷藏" : "藏入"); /*修改语序:Icebox ? "冷藏" : "藏入", something);*/
+              Icebox ? "冷藏" : "存入"); /*修改语序:Icebox ? "冷藏" : "存入", something);*/
         return 0;
     } else if ((obj->otyp == LOADSTONE) && obj->cursed) {
         set_bknown(obj, 1);
@@ -2953,7 +2953,7 @@ explain_container_prompt(boolean more_containers)
         " i -- 放入: 把物品放进去",
         " b -- 同时: 先拿出来, 再放进去",
         " r -- 反向: 先放进去, 再拿出来",
-        " s -- 藏入: 把一个物品藏进去", "",
+        " s -- 存入: 把一个物品存进去", "",
         " n -- 下一个: 移动到下一个选择的容器",
         " q -- 退出: 结束",
         " ? -- 帮助: 显示该文本.",
@@ -3191,7 +3191,7 @@ use_container(
 
     if ((loot_in || stash_one) && !inokay) {
         You("没有任何%s东西可以%s.", gi.invent ? "别的" : "",
-            stash_one ? "藏匿" : "放入");
+            stash_one ? "存入" : "放入");
         loot_in = stash_one = FALSE;
     }
 
@@ -3208,7 +3208,7 @@ use_container(
         add_valid_menu_class(0);
     } else if (stash_one) {
         /* put one item into container */
-        if ((otmp = getobj("藏入什么", stash_ok,
+        if ((otmp = getobj("存入什么", stash_ok,
                            GETOBJ_PROMPT | GETOBJ_ALLOWCNT)) != 0) {
             if (in_container(otmp)) {
                 used = 1;
@@ -3489,7 +3489,7 @@ in_or_out_menu(
         add_menu(win, &nul_glyphinfo, &any, menuselector[any.a_int], 0,
                  ATR_NONE, clr, buf, MENU_ITEMFLAGS_NONE);
         any.a_int = 6; /* 's' */
-        Sprintf(buf, "把一个物品藏进%s", thesimpleoname(obj));
+        Sprintf(buf, "把一个物品存进%s", thesimpleoname(obj));
         add_menu(win, &nul_glyphinfo, &any, menuselector[any.a_int], 0,
                  ATR_NONE, clr, buf, MENU_ITEMFLAGS_NONE);
     }
