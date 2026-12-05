@@ -1634,7 +1634,7 @@ postmov(
                 dissolve_bars(mtmp->mx, mtmp->my);
                 return MMOVE_DONE;
             } else if (flags.verbose && canseemon(mtmp))
-                Norep("%s%s%s了铁栅栏%s.", Monnam(mtmp),
+                Norep("%s%s%s了铁栅栏.", Monnam(mtmp),
                       /* pluralization fakes verb conjugation */ //Francium-223评: 我可以说无可奉告吗...
                       makeplural(locomotion(ptr, "穿")),
                       passes_walls(ptr) ? "过" : "进"); //我知道不是进, 但是,,,
