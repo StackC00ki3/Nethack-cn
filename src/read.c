@@ -2569,7 +2569,7 @@ litroom(
                 pline("%s在闪闪发光.", Monnam(u.ustuck));
         } else if (!Blind && (!Is_rogue_level(&u.uz)
                               || levl[u.ux][u.uy].typ != CORR)) {
-            pline("一个发光的场%s环绕着你!", no_op ? "短暂地" : "");
+            pline("一片发光的区域%s环绕着你!", no_op ? "短暂地" : "");
         }
     }
 
