@@ -378,8 +378,8 @@ make_hallucinated(
     if (Unaware)
         talk = FALSE;
 
-    message = (!xtime) ? "一切都%s如此普通了."
-                       : "哇哦! 一切%s都如此宇宙感!";
+    message = (!xtime) ? "一切都%s如此无聊了."
+                       : "哇哦! 一切%s都如此有宇宙感!";
     verb = (!Blind) ? "看上去" : "感觉";
 
     if (mask) {
