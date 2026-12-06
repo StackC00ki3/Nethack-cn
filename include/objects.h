@@ -1490,7 +1490,7 @@ WAND("magic missile",   "steel", "魔法飞弹", "钢铁", 50, 150, 1, RAY, IRON
                                                     WAN_MAGIC_MISSILE),
 WAND("fire",        "hexagonal", "火焰", "六角形", 40, 175, 1, RAY, IRON, HI_METAL,
                                                     WAN_FIRE),
-WAND("cold",            "short", "寒冷", "短", 40, 175, 1, RAY, IRON, HI_METAL,
+WAND("cold",            "short", "寒冰", "短", 40, 175, 1, RAY, IRON, HI_METAL,
                                                     WAN_COLD),
 WAND("sleep",           "runed", "沉睡", "符文", 50, 175, 1, RAY, IRON, HI_METAL,
                                                     WAN_SLEEP),

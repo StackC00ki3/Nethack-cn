@@ -5180,7 +5180,7 @@ static const struct wand_spellings {
     { "挖掘", WAN_DIGGING },
     { "魔法飞弹", WAN_MAGIC_MISSILE },
     { "火", WAN_FIRE },
-    { "寒冷", WAN_COLD },
+    { "寒冰", WAN_COLD },
     { "沉睡", WAN_SLEEP },
     { "死亡", WAN_DEATH },
     { "闪电", WAN_LIGHTNING },

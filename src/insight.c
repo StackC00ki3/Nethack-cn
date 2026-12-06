@@ -1530,8 +1530,8 @@ attributes_enlightenment(
         you_are("有火焰抗性", from_what(FIRE_RES));
     item_resistance_message(AD_FIRE, "给予你火焰抗性", final);
     if (Cold_resistance)
-        you_are("有寒冰抗性", from_what(COLD_RES));
-    item_resistance_message(AD_COLD, "给予你寒冰抗性", final);
+        you_are("有寒冷抗性", from_what(COLD_RES));
+    item_resistance_message(AD_COLD, "给予你寒冷抗性", final);
     if (Sleep_resistance)
         you_are("有睡眠抗性", from_what(SLEEP_RES));
     if (Disint_resistance)
