@@ -590,7 +590,7 @@ static NEARDATA const char *const exertext[A_MAX][2] = {
     { 0, 0 },                                                     /* Int */
     { "非常细心", "用心" },                     /* Wis */
     { "在练习你的反应能力", "练习反应能力" }, /* Dex */
-    { "活得很健康", "注意你的健康" },   /* Con */
+    { "保持着健康的生活方式", "注意你的健康" },   /* Con */
     { 0, 0 },                                                     /* Cha */
 };
 
@@ -662,7 +662,7 @@ exerchk(void)
                 AEXE(i) = ax = 0;
                 /* then print an explanation */
                 You("%s%s.",
-                    (mod_val > 0) ? "一定" : "最近没有",
+                    (mod_val > 0) ? "一定一直" : "最近没有",
                     exertext[i][(mod_val > 0) ? 0 : 1]);
             }
  nextattrib:
