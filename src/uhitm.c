@@ -89,9 +89,9 @@ mhitm_mgc_atk_negated(
         /* attack has been thwarted by negation, aka magical cancellation */
         if (verbosely) {
             if (mdef == &gy.youmonst)
-                You("避免造成伤害.");
+                You("避免了伤害.");
             else if (gv.vis && canseemon(mdef))
-                pline_mon(mdef, "%s避免造成伤害.", Monnam(mdef));
+                pline_mon(mdef, "%s避免了伤害.", Monnam(mdef));
         }
         return TRUE;
     }
