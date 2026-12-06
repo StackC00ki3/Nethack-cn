@@ -80,7 +80,7 @@ static const struct innate {
 
   val_abil[] = { { 1, &(HCold_resistance), "", "" },
                  { 3, &(HStealth), "轻捷", "" },
-                 { 7, &(HFast), "很快", "慢" },
+                 { 7, &(HFast), "敏捷", "笨拙" },
                  { 0, 0, 0, 0 } },
 
   wiz_abil[] = { { 15, &(HWarning), "敏感", "" },
