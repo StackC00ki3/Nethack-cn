@@ -161,7 +161,7 @@
     PCHAR2(58, '^',  S_fire_trap, "fire trap", "fire trap", "火焰陷阱", CLR_ORANGE)
     PCHAR2(59, '^',  S_pit, "pit", "pit", "深坑", CLR_BLACK)
     PCHAR2(60, '^',  S_spiked_pit, "spiked pit", "spiked pit", "有刺的坑", CLR_BLACK)
-    PCHAR2(61, '^',  S_hole, "hole", "hole", "洞穴", CLR_BROWN)
+    PCHAR2(61, '^',  S_hole, "hole", "hole", "洞", CLR_BROWN)
     PCHAR2(62, '^',  S_trap_door, "trap door", "trap door", "陷阱门", CLR_BROWN)
     PCHAR2(63, '^',  S_teleportation_trap, "teleportation trap", "teleportation trap", "传送陷阱", CLR_MAGENTA)
     PCHAR2(64, '^',  S_level_teleporter, "level teleporter", "level teleporter", "层级传送器", CLR_MAGENTA)
