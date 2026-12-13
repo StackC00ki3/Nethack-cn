@@ -164,7 +164,7 @@
     PCHAR2(61, '^',  S_hole, "hole", "hole", "洞", CLR_BROWN)
     PCHAR2(62, '^',  S_trap_door, "trap door", "trap door", "陷阱门", CLR_BROWN)
     PCHAR2(63, '^',  S_teleportation_trap, "teleportation trap", "teleportation trap", "传送陷阱", CLR_MAGENTA)
-    PCHAR2(64, '^',  S_level_teleporter, "level teleporter", "level teleporter", "层级传送器", CLR_MAGENTA)
+    PCHAR2(64, '^',  S_level_teleporter, "level teleporter", "level teleporter", "层间传送陷阱", CLR_MAGENTA)
     PCHAR2(65, '^',  S_magic_portal, "magic portal", "magic portal", "魔法传送门", CLR_BRIGHT_MAGENTA)
     PCHAR2(66, '"',  S_web, "web", "web", "蜘蛛网", CLR_GRAY)
     PCHAR2(67, '^',  S_statue_trap, "statue trap", "statue trap", "雕像陷阱", CLR_GRAY)
