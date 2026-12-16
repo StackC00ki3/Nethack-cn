@@ -942,8 +942,16 @@ wt_put_wchar(int codepoint)
     } else {
         wbuf[n++] = (WCHAR) codepoint;
     }
-    if (console.is_ready)
+    if (!isatty(1)) {
+        char utf8[MAX_UTF8_SEQUENCE];
+        int len = WideCharToMultiByte(CP_UTF8, 0, wbuf, (int) n, utf8,
+                                      (int) sizeof utf8, NULL, NULL);
+
+        if (len > 0)
+            (void) fwrite(utf8, 1, (size_t) len, stdout);
+    } else if (console.is_ready) {
         WriteConsoleW(console.hConOut, wbuf, n, &unused, NULL);
+    }
 }
 
 RESTORE_WARNING_FORMAT_NONLITERAL
@@ -1060,6 +1068,16 @@ xputc_core_wt(int ch, int xcwflags)
             emit_cursor_left();
             break;
         default:
+            if (ch >= 0x100) {
+                /* A wide character: the tty layer decodes UTF-8 text into
+                   WCHAR values and passes them to putchar() / xputc().
+                   buffer_write_wt() writes through WriteConsoleA(), which
+                   would re-interpret UTF-8 bytes in the output code page
+                   (437 in Windows Terminal mode), so use the code page
+                   independent WriteConsoleW() here. */
+                wt_put_wchar(ch);
+                break;
+            }
             wch[0] = (xcwflags == 0 && ch >= 0 && ch < SIZE(console.cpMap))
                          ? console.cpMap[ch]
                          : ch;

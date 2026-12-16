@@ -944,7 +944,6 @@ curses_message_win_getline(const char *prompt, char *answer, int buffer)
             }
             break;
         default:
-            /* 原:
             if (ch >= ' ' && ch <= 255) {
                 char utf8buf[8];
                 int addlen = curses_read_utf8_char(win, ch, utf8buf,
@@ -958,10 +957,10 @@ curses_message_win_getline(const char *prompt, char *answer, int buffer)
                     getyx(win, my, mx);
                 }
             }
-            */
             /* store plain bytes only: ignore control characters (tty's
                getlin rejects them too) and KEY_xxx codes above 0xFF, which
                would otherwise be truncated into an unrelated byte */
+            /* 2026.12.17 上游:
             if (ch < ' ' || ch > 0xff)
                 break;
             p_answer[len++] = ch;
@@ -970,6 +969,7 @@ curses_message_win_getline(const char *prompt, char *answer, int buffer)
             else
                 mvwaddch(win, my, mx, ch);
             p_answer[len] = '\0';
+            */
         }
     }
 
