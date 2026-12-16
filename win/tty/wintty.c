@@ -838,7 +838,7 @@ static void
 getret(void)
 {
 #if defined(MICRO) || defined(WIN32CON)
-    getreturn("to continue");
+    getreturn("继续");
 #else
     if (!isatty(STDIN_FILENO) || program_state.early_options)
         return;
@@ -846,9 +846,9 @@ getret(void)
     xputs("\n");
     if (flags.standout)
         standoutbeg();
-    xputs("Hit ");
-    xputs(iflags.cbreak ? "space" : "return");
-    xputs(" to continue: ");
+    xputs("按");
+    xputs(iflags.cbreak ? "空格" : "return");
+    xputs("键继续: ");
     if (flags.standout)
         standoutend();
     xwaitforspace(" ");
