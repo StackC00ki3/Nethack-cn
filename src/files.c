@@ -1364,6 +1364,8 @@ plname_from_file(
     unsigned ln;
     char *result = 0;
     int sfstatus = 0;
+    boolean safe_to_recompress = FALSE;
+    char *targetfile;
 
     Strcpy(gs.SAVEF, filename);
 #ifdef COMPRESS_EXTENSION
@@ -1376,7 +1378,15 @@ plname_from_file(
             gs.SAVEF[sln - xln] = '\0';
     }
 #endif
-    nh_uncompress(gs.SAVEF);
+
+    targetfile =
+#ifdef VAR_PLAYGROUND
+        (char *) fqname(gs.SAVEF, SAVEPREFIX, 0);
+#else
+        gs.SAVEF;
+#endif
+
+    nh_uncompress(targetfile);
     if ((nhfp = open_savefile()) != 0) {
         if ((sfstatus = validate(nhfp, filename,
                                 without_wait_synch_per_file,
@@ -1394,8 +1404,10 @@ plname_from_file(
             }
         }
         close_nhfile(nhfp);
+        safe_to_recompress = TRUE;
     }
-    nh_compress(gs.SAVEF);
+    if (safe_to_recompress)
+        nh_compress(targetfile);
     return result; /* file's plname[]+playmode value */
 }
 #endif /* defined(SELECTSAVED) */
@@ -1589,7 +1601,10 @@ redirect(
         (void) fprintf(stderr,
                        "freopen of %s for %scompress failed; (%d) %s\n",
                        filename, uncomp ? "un" : "", errno, details);
+#if 0
         nh_terminate(EXIT_FAILURE);
+#endif
+        exit(EXIT_FAILURE);  /* forked child: no atexit/window-port teardown */
     }
 }
 
@@ -1711,7 +1726,10 @@ docompress_file(const char *filename, boolean uncomp)
         (void) fprintf(stderr, "Exec to %scompress %s failed.\n",
                        uncomp ? "un" : "", filename);
         free((genericptr_t) cfn);
+#if 0
         nh_terminate(EXIT_FAILURE);
+#endif
+        exit(EXIT_FAILURE);  /* forked child, no tear down */
     } else if (f == -1) {
         perror((char *) 0);
         pline("Fork to %scompress %s failed.", uncomp ? "un" : "", filename);

@@ -17,18 +17,19 @@ extern "C" {
 namespace nethack_qt_ {
 
 // RLC Can we use QTimer::single_shot for this?
-NetHackQtDelay::NetHackQtDelay(int ms) :
-    msec(ms), m_timer(0), m_loop(this)
+NetHackQtDelay::NetHackQtDelay(int ms) : msec(ms), m_timer(0), m_loop(this)
 {
 }
 
-void NetHackQtDelay::wait()
+void
+NetHackQtDelay::wait()
 {
     m_timer = startTimer(msec);
     m_loop.exec();
 }
 
-void NetHackQtDelay::timerEvent(QTimerEvent* timer UNUSED)
+void
+NetHackQtDelay::timerEvent(QTimerEvent *timer UNUSED)
 {
     m_loop.exit();
     killTimer(m_timer);

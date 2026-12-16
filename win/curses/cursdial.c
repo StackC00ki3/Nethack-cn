@@ -1550,12 +1550,17 @@ curs_nonselect_menu_action(
             menu_display_page(win, menu, *curpage_p, selectors, (char *) 0);
         }
         break;
-    default:
-
+    default: {
         int cmd = get_menu_key_cmd(menucmd);
+
         switch (cmd) {
         case MENUCMD_NONE:
-            dismiss = TRUE;
+            /* unbound or unhandled key: informational menus (e.g. #overview)
+               close on it, selection menus ignore it */
+            if (how == PICK_NONE) {
+                *num_selected_p = 0;
+                dismiss = TRUE;
+            }
             break;
         case MENUCMD_FIRST_PAGE:
             if (*curpage_p != 1) {
@@ -1624,13 +1629,8 @@ curs_nonselect_menu_action(
         default:
             break;
         }
-
-        if (how == PICK_NONE) {
-            *num_selected_p = 0;
-            dismiss = TRUE;
-            break;
-        }
-    }
+    }   /* default */
+    }   /* switch */
 
     return dismiss;
 }

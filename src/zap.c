@@ -6432,14 +6432,10 @@ makewish(void)
         livelog_printf(LL_WISH, "放弃了一次许愿");
         return;
     } else if (otmp == &pseudoobj[pseudo_terrain]) {
-        /* wizard mode terrain wish: skip livelogging, etc */
         /* don't return; drop down to tally_wish() */
     } else if (otmp == &pseudoobj[pseudo_failedwish]) {
-       /* placeholder: livelog_printf(LL_WISH,
-                                      "tried, but failed to make a wish"); */
         /* don't return; drop down to tally_wish() */
     } else if (otmp == &pseudoobj[pseudo_failedterrain]) {
-        /* wizard mode terrain wish: skip livelogging, etc */
         /* don't return; drop down to tally_wish() */
     }
 
@@ -6500,17 +6496,23 @@ tally_wish(char *bufcpy, struct obj *otmp, long oldwishconduct[3])
             Snprintf(wish, sizeof wish, "\"%s\"", bufcpy);
         }
 
-        if (!u.uconduct.wishes++)
+        if (!u.uconduct.wishes++) {
             livelog_printf((LL_CONDUCT | LL_WISH | maybe_LL_arti),
                            "许下了%s的第一个愿望 - %s", uhis(), wish);
-        else if (oldwishconduct[1] < u.uconduct.wisharti)
+        } else if (oldwishconduct[1] < u.uconduct.wisharti) {
             livelog_printf((LL_CONDUCT | LL_WISH | LL_ARTIFACT),
                            "许下了%s%s神器愿望 - %s",
                            !oldwishconduct[1] ? uhis() : "一个",
                            !oldwishconduct[1] ? "的第一个" : "",
                            wish);
-        if (oldwishconduct[2] < u.uconduct.failed_wishes)
+        } else if (oldwishconduct[0] < u.uconduct.wishes) {
+            livelog_printf((LL_CONDUCT | LL_WISH | maybe_LL_arti),
+                           "许下了愿望 - %s", wish);
+        }
+
+        if (oldwishconduct[2] < u.uconduct.failed_wishes) {
             livelog_printf((LL_WISH | maybe_LL_arti), "许愿%s失败", wish);
+        }
 
         /* TODO? maybe generate a second event describing what was received
          * since these just echo player's request rather than show actual

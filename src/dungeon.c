@@ -2124,11 +2124,13 @@ level_difficulty(void)
     return res;
 }
 
-/* within same branch, or else main dungeon <-> gehennom */
-#define dlev_in_current_branch(dlev)                                       \
-    (dlev.dnum == u.uz.dnum                                                \
-     || (u.uz.dnum == valley_level.dnum && dlev.dnum == medusa_level.dnum) \
-     || (u.uz.dnum == medusa_level.dnum && dlev.dnum == valley_level.dnum))
+/* within same branch, or else main dungeon <-> Gehennom */
+#define dlev_in_current_branch(dlev) \
+    (dlev.dnum == u.uz.dnum                     \
+     || (u.uz.dnum == valley_level.dnum         \
+         && dlev.dnum == medusa_level.dnum)     \
+     || (u.uz.dnum == medusa_level.dnum         \
+         && dlev.dnum == valley_level.dnum))
 
 /* Take one word and try to match it to a level.
  * Recognized levels are as shown by print_dungeon().

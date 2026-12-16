@@ -8106,7 +8106,7 @@ fruitadd(char *str, struct fruit *replace_fruit)
         if (found
             || numeric
             /* these checks for applying food attributes to actual items
-               are case sensitive; "glob of foo" is caught by 'found'
+               are case-sensitive; "glob of foo" is caught by 'found'
                if 'foo' is a valid glob; when not valid, allow it as-is */
             || !strncmp(svp.pl_fruit, "cursed ", 7)
             || !strncmp(svp.pl_fruit, "uncursed ", 9)
@@ -9028,7 +9028,7 @@ show_menu_controls(winid win, boolean dolist)
         putstr(win, 0, "");
         Sprintf(buf, mc_fmt, "搜索",
                 visctrl(get_menu_cmd_key(MENUCMD_SEARCH)),
-                "提取目标字符串, 并将所有匹配项反转");
+                "输入目标字符串, 并将所有匹配项反转");
         putstr(win, 0, buf);
         /* separator before hardcoded */
         putstr(win, 0, "");
@@ -9482,7 +9482,9 @@ all_options_menucolors(strbuf_t *sbuf)
         tmp = arr[i - 1];
         const char *sattr = attr2attrname(tmp->attr);
         const char *sclr = clr2colorname(tmp->color);
-        Sprintf(buf, "MENUCOLOR=\"%s\"=%s%s%s\\n", tmp->origstr, sclr,
+        Snprintf(buf, sizeof buf, "MENUCOLOR=\"%s\"=%s%s%s\n",
+                 tmp->origstr,
+                sclr,
                 (tmp->attr != ATR_NONE) ? "&" : "",
                 (tmp->attr != ATR_NONE) ? sattr : "");
         strbuf_append(sbuf, buf);
@@ -9499,7 +9501,8 @@ all_options_msgtypes(strbuf_t *sbuf)
 
     while (tmp) {
         const char *mtype = msgtype2name(tmp->msgtype);
-        Sprintf(buf, "MSGTYPE=%s \"%s\"\n", mtype, tmp->pattern);
+        Snprintf(buf, sizeof buf, "MSGTYPE=%s \"%s\"\n",
+                 mtype, tmp->pattern);
         strbuf_append(sbuf, buf);
         tmp = tmp->next;
     }
@@ -9512,8 +9515,8 @@ all_options_apes(strbuf_t *sbuf)
     char buf[BUFSZ];
 
     while (tmp) {
-        Sprintf(buf, "autopickup_exception=\"%c%s\"\n", tmp->grab ? '<' : '>',
-                tmp->pattern);
+        Snprintf(buf, sizeof buf, "autopickup_exception=\"%c%s\"\n",
+                 tmp->grab ? '<' : '>', tmp->pattern);
         strbuf_append(sbuf, buf);
         tmp = tmp->next;
     }

@@ -1200,8 +1200,10 @@ m_calcdistress(struct monst *mtmp)
     /* gradually time out temporary problems */
     if (mtmp->mblinded && !--mtmp->mblinded)
         mtmp->mcansee = 1;
-    if (mtmp->mfrozen && !--mtmp->mfrozen)
+    if (mtmp->mfrozen && !--mtmp->mfrozen) {
         mtmp->mcanmove = 1;
+        mtmp->mtimed_sleep = 0;
+    }
     if (mtmp->mfleetim && !--mtmp->mfleetim)
         mtmp->mflee = 0;
 
@@ -1905,7 +1907,7 @@ mpickstuff(struct monst *mtmp)
                 /* call distant_name() for its possible side-effects even
                    if the result won't be printed; do it before the extract
                    from floor and subsequent pickup by mtmp */
-                char *otmpname = distant_name(otmp, doname);
+                char *otmpname = distant_name(otmp3, doname);
 
                 if (flags.verbose)
                     pline_mon(mtmp, "%s捡起了%s.",

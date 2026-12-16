@@ -1,6 +1,5 @@
          NetHack 5.0.1 -- General information
 
-
 NetHack 5.0 is an enhancement to the dungeon exploration game NetHack,
 which is a distant descendent of Rogue and Hack, and a direct descendent
 of NetHack 3.6.
@@ -87,7 +86,7 @@ Please read items (1), (2) and (3) BEFORE doing anything with your new code.
         Intel Pentium or better running Windows 10 or 11
             [compiles, runs]
         Intel-based, or Apple M1, M2, M3, M4, M5 Macs running
-            macOS 10.11 (El Capitan) to macOS 26 (Tahoe)
+            macOS 10.11 (El Capitan) to macOS 27 (Golden Gate)
             [compiles, runs]
             (follow the instructions in sys/unix/NewInstall.unx)
         Intel 80386 or greater running MS-DOS with DPMI
@@ -98,6 +97,11 @@ Please read items (1), (2) and (3) BEFORE doing anything with your new code.
             Running requires Kickstart 39+
             6 MB free RAM minimum (8 MB recommended)
             Hard drive with ~5 MB free space
+        Nintendo 3DS, all models
+            [cross-compiles on Linux or macOS, runs on 3DS or emulator]
+            built via devkitARM and libctru; see sys/3ds/README.3ds for
+            install and play instructions, and the file "Cross-compiling"
+            (case sample B8) for obtaining the toolchain
 
     There has also been some success runing/comiling on:
         OpenVMS (aka VMS) V8.4 on Alpha and on Integrity/Itanium/IA64
