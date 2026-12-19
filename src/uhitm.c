@@ -89,9 +89,9 @@ mhitm_mgc_atk_negated(
         /* attack has been thwarted by negation, aka magical cancellation */
         if (verbosely) {
             if (mdef == &gy.youmonst)
-                You("避免造成伤害.");
+                You("避免了伤害.");
             else if (gv.vis && canseemon(mdef))
-                pline_mon(mdef, "%s避免造成伤害.", Monnam(mdef));
+                pline_mon(mdef, "%s避免了伤害.", Monnam(mdef));
         }
         return TRUE;
     }
@@ -463,7 +463,7 @@ do_attack(struct monst *mtmp)
         if (!u_wield_art(ART_STORMBRINGER)) {
             /* There are some additional considerations: this won't work
              * if in a shop or Punished or you miss a random roll or
-             * if you can walk thru walls and your pet cannot (KAA) or
+             * if you can walk through walls and your pet cannot (KAA) or
              * if your pet is a long worm with a tail.
              * There's also a chance of displacing a "frozen" monster:
              * sleeping monsters might magically walk in their sleep.

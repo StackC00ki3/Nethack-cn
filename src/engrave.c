@@ -1022,12 +1022,12 @@ doengrave(void)
      */
 
     de->otmp = getobj("用什么来写", stylus_ok, GETOBJ_PROMPT);
-    if (!de->otmp) {/* otmp == &hands_obj if fingers */
+    if (!de->otmp) { /* de->otmp == &pseudoobj[pseudo_hands] if fingers */
         de->ret = ECMD_CANCEL;
         goto doengr_exit;
     }
 
-    if (de->otmp == &hands_obj) {
+    if (Is_pseudoobj(de->otmp)) {
         Strcat(strcpy(de->fbuf, "你的"), body_part(FINGERTIP));
         de->writer = de->fbuf;
     } else {
@@ -1064,7 +1064,8 @@ doengrave(void)
         goto doengr_exit;
     }
     if (IS_GRAVE(levl[u.ux][u.uy].typ)) {
-        if (de->otmp == &hands_obj) { /* using only finger */
+        if (Is_pseudoobj(de->otmp)) {
+            /* using only finger */
             You("只能在%s上弄出一个小污点.",
                 surface(u.ux, u.uy));
             goto doengr_exit;
@@ -1235,16 +1236,17 @@ doengrave(void)
     doengrave_ctx_verb(de);
 
     /* Tell adventurer what is going on */
-    if (de->otmp != &hands_obj)
+    if (!Is_pseudoobj(de->otmp)) {
         You("用%s%s%s在%s%s字.", (de->type == ENGRAVE && de->otmp->quan > 1L) ? "一" : "", (de->type == ENGRAVE && de->otmp->quan > 1L) ? obj_classifier(de->otmp) : "", doname(de->otmp), /*修改语序:You("%s在%s上用%s%s。", de->everb, de->eloc,*/
             /* since doname() yields "N items" when quantity is more than
-               one, match that by using "1 of" rather than "one of" when
-               informing the player that the stack will be split */
+                one, match that by using "1 of" rather than "one of" when
+                informing the player that the stack will be split */
             de->eloc, /*修改语序:(de->type == ENGRAVE && de->otmp->quan > 1L) ? "一个" : "",*/
             de->everb); /*修改语序:doname(de->otmp));*/
-    else
-        You("用你的%s在%s%s字.", /*修改语序:You("%s了%s, 用你的%s.",*/
-            body_part(FINGERTIP), de->eloc, de->everb); /*修改语序:de->everb, de->eloc, body_part(FINGERTIP));*/
+    } else {
+        You("用你的%s在%s%s字.",
+            body_part(FINGERTIP), de->eloc, de->everb);
+    }
 
     /* Prompt for engraving! */
     Sprintf(de->qbuf, "你想在这个%s%s什么?",
@@ -1362,7 +1364,8 @@ engrave(void)
     }
     /* Stylus might have been taken out of inventory and destroyed somehow.
      * Not safe to dereference stylus until after this. */
-    if (svc.context.engraving.stylus == &hands_obj) { /* bare finger */
+    if (Is_pseudoobj(svc.context.engraving.stylus)) {
+        /* bare finger */
         stylus = (struct obj *) 0;
     } else {
         for (stylus = gi.invent; stylus; stylus = stylus->nobj) {

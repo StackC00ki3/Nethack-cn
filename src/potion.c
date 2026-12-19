@@ -378,8 +378,8 @@ make_hallucinated(
     if (Unaware)
         talk = FALSE;
 
-    message = (!xtime) ? "一切都%s如此普通了."
-                       : "哇哦! 一切%s都如此宇宙感!";
+    message = (!xtime) ? "一切都%s如此无聊了."
+                       : "哇哦! 一切%s都如此有宇宙感!";
     verb = (!Blind) ? "看上去" : "感觉";
 
     if (mask) {
@@ -2287,7 +2287,7 @@ dodip(void)
     if (inaccessible_equipment(obj, "蘸", FALSE))
         return ECMD_OK;
 
-    is_hands = (obj == &hands_obj);
+    is_hands = (obj == &pseudoobj[pseudo_hands] || Is_pseudoobj(obj));
     shortestname = (is_hands || is_plural(obj) || pair_of(obj)) ? "它们"
                                                                 : "它";
     drink_ok_extra = 0;
@@ -2454,12 +2454,17 @@ potion_dip(struct obj *obj, struct obj *potion)
         pline("那是个药水瓶, 不是克莱因瓶!");
         return ECMD_OK;
     }
-    if (obj == &hands_obj) {
-        You("无法将你的%s塞入瓶口!",
-            body_part(HAND));
-        return ECMD_OK;
+    if (Is_pseudoobj(obj)) {
+        if (obj == &pseudoobj[pseudo_hands]) {
+            You("无法将你的%s塞入瓶口!",
+                body_part(HAND));
+            return ECMD_OK;
+        } else {
+            impossible("Unexpected non-hands pseudoobj in %s() %d", __func__,
+                       __LINE__);
+            return ECMD_TIME;
+        }
     }
-
     obj->pickup_prev = 0; /* no longer 'recently picked up' */
     potion->in_use = TRUE; /* assume it will be used up */
     if (potion->otyp == POT_WATER) {

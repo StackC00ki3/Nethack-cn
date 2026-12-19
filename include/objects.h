@@ -62,7 +62,7 @@
 #define OBJ(ename,edesc,name,desc)
 #define OBJECT(obj,bits,prp,sym,prob,dly,wt,        \
                cost,sdam,ldam,oc1,oc2,nut,color,sn) \
-  { sn, #sn }
+  { sn, #sn, 0 }
 #define MARKER(tag,sn) /*empty*/
 
 #else
@@ -315,12 +315,12 @@ WEAPON("bardiche", "long poleaxe", "大战斧", "长战斧",
        0, 0, 1,  4, 120,   7,  4,  4, 0, S,   P_POLEARMS, IRON, HI_METAL,
                                                         BARDICHE),
         /* +1d4 small, +2d4 large */
-WEAPON("voulge", "pole cleaver", "长斧", "极切肉刀",
+WEAPON("voulge", "pole cleaver", "长斧", "长柄切肉刀",
        0, 0, 1,  4, 125,   5,  4,  4, 0, S,   P_POLEARMS, IRON, HI_METAL,
                                                         VOULGE),
         /* +d4 both */
 /* curved/hooked */
-WEAPON("fauchard", "pole sickle", "斩矛", "极镰刀", 
+WEAPON("fauchard", "pole sickle", "斩矛", "长柄镰刀", 
        0, 0, 1,  6,  60,   5,  6,  8, 0, P|S, P_POLEARMS, IRON, HI_METAL,
                                                         FAUCHARD),
 WEAPON("guisarme", "pruning hook", "长勾刀", "修枝刀",
@@ -1457,7 +1457,7 @@ WAND("create monster",  "maple", "制造怪物", "枫木", 50, 200, 1, NODIR, WO
                                                     WAN_CREATE_MONSTER),
 WAND("wishing",          "pine", "许愿", "松木",  5, 500, 1, NODIR, WOOD, HI_WOOD,
                                                     WAN_WISHING),
-WAND("stasis",        "redwood", "停滞", "红木", 45, 150, 1, NODIR, WOOD, CLR_RED,
+WAND("stasis",        "redwood", "停滞", "红木", 25, 150, 1, NODIR, WOOD, CLR_RED,
                                                     WAN_STASIS),
 WAND("nothing",           "oak", "无", "橡木", 25, 100, 0, IMMEDIATE, WOOD, HI_WOOD,
                                                     WAN_NOTHING),
@@ -1479,9 +1479,9 @@ WAND("teleportation", "iridium", "传送", "铱金", 45, 200, 1, IMMEDIATE, META
                                      CLR_BRIGHT_CYAN, WAN_TELEPORTATION),
 WAND("opening",          "zinc", "解锁", "锌制", 30, 150, 1, IMMEDIATE, METAL, HI_METAL,
                                                     WAN_OPENING),
-WAND("locking",      "aluminum", "上锁", "铝制", 30, 150, 1, IMMEDIATE, METAL, HI_METAL,
+WAND("locking",      "aluminum", "上锁", "铝制", 40, 150, 1, IMMEDIATE, METAL, HI_METAL,
                                                     WAN_LOCKING),
-WAND("probing",       "uranium", "侦查", "铀制", 30, 150, 1, IMMEDIATE, METAL, HI_METAL,
+WAND("probing",       "uranium", "侦查", "铀制", 40, 150, 1, IMMEDIATE, METAL, HI_METAL,
                                                     WAN_PROBING),
 WAND("digging",          "iron", "挖掘", "铁制", 40, 150, 1, RAY, IRON, HI_METAL,
                                                     WAN_DIGGING),
@@ -1490,7 +1490,7 @@ WAND("magic missile",   "steel", "魔法飞弹", "钢铁", 50, 150, 1, RAY, IRON
                                                     WAN_MAGIC_MISSILE),
 WAND("fire",        "hexagonal", "火焰", "六角形", 40, 175, 1, RAY, IRON, HI_METAL,
                                                     WAN_FIRE),
-WAND("cold",            "short", "寒冷", "短", 40, 175, 1, RAY, IRON, HI_METAL,
+WAND("cold",            "short", "寒冰", "短", 40, 175, 1, RAY, IRON, HI_METAL,
                                                     WAN_COLD),
 WAND("sleep",           "runed", "沉睡", "符文", 50, 175, 1, RAY, IRON, HI_METAL,
                                                     WAN_SLEEP),

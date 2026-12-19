@@ -39,6 +39,7 @@ staticfn int adjust_gold_ok(struct obj *);
 staticfn int doorganize_core(struct obj *);
 staticfn char obj_to_let(struct obj *);
 staticfn int dispinv_with_action(char *, boolean, const char *);
+staticfn boolean splitting_obj_exception(struct obj *, struct obj *) NONNULLPTRS;
 
 /* enum and structs are defined in wintype.h */
 static win_request_info wri_info;
@@ -1072,7 +1073,6 @@ addinv_core0(
     if (Has_contents(obj))
         picked_container(obj); /* clear no_charge */
     obj_was_thrown = (obj->how_lost == LOST_THROWN);
-    obj->how_lost = LOST_NONE;
 
     if (gl.loot_reset_justpicked) {
         gl.loot_reset_justpicked = FALSE;
@@ -1139,6 +1139,7 @@ addinv_core0(
         && (throwing_weapon(obj) || is_ammo(obj)))
         setuqwep(obj);
  added:
+    obj->how_lost = LOST_NONE; /* after merged(), which looks at it */
     obj->pickup_prev = 1;
     addinv_core2(obj); /* handle extrinsics conferred by carrying obj */
     carry_obj_effects(obj); /* carrying affects the obj */
@@ -1739,14 +1740,14 @@ getobj_hands_txt(const char *action, char *qbuf)
  * getobj returns:
  *      struct obj *xxx:        object to do something with.
  *      (struct obj *) 0        error return: no object.
- *      &hands_obj              explicitly no object (as in w-).
+ *      &pseudoobj[pseudo_hands]  explicitly no object (as in w-).
  * The obj_ok callback should not have side effects (apart from
  * abnormal-behavior things like impossible calls); it can be called multiple
  * times on the same object during the execution of this function.
  * Callbacks' argument is either a valid object pointer or a null pointer,
  * which represents the validity of doing that action on HANDS_SYM. getobj
- * won't call it with &hands_obj, so its behavior can be undefined in that
- * case.
+ * won't call it with &pseudoobj[pseudo_hands], so its behavior can be
+ * undefined in that case.
  */
 struct obj *
 getobj(
@@ -1791,7 +1792,7 @@ getobj(
                     /* check whether the hands/self choice is suitable */
                     v = (*obj_ok)((struct obj *) 0);
                     if (v == GETOBJ_SUGGEST || v == GETOBJ_DOWNPLAY)
-                        otmp = &hands_obj;
+                        otmp = &pseudoobj[pseudo_hands];
                 } else {
                     /* there could be more than one match if key is '#';
                        take first one which passes the obj_ok callback */
@@ -1966,7 +1967,7 @@ getobj(
         if (ilet == HANDS_SYM) { /* '-' */
             if (!allownone)
                 mime_action(word);
-            return (allownone ? &hands_obj : (struct obj *) 0);
+            return (allownone ? &pseudoobj[pseudo_hands] : (struct obj *) 0);
         }
  redo_menu:
         /* since gold is now kept in inventory, we need to do processing for
@@ -2000,7 +2001,7 @@ getobj(
                 continue;
             }
             if (ilet == HANDS_SYM)
-                return &hands_obj;
+                return &pseudoobj[pseudo_hands];
             if (ilet == '\033') {
                 if (flags.verbose)
                     pline1(Never_mind);
@@ -4516,8 +4517,10 @@ mergable(
             return FALSE;
     }
 
-    /* hatching eggs don't merge; ditto for revivable corpses */
-    if ((obj->otyp == EGG && (obj->timed || otmp->timed))
+    /* hatching eggs don't merge, with one exception;
+       revivable corpses don't merge */
+    if (((obj->otyp == EGG && (obj->timed || otmp->timed))
+         && !splitting_obj_exception(obj, otmp))
         || (obj->otyp == CORPSE && otmp->corpsenm >= LOW_PM
             && is_reviver(&mons[otmp->corpsenm])))
         return FALSE;
@@ -4573,6 +4576,22 @@ mergable(
         return FALSE;
 
     return TRUE;
+}
+
+staticfn boolean
+splitting_obj_exception(struct obj *obj, struct obj *otmp)
+{
+    if ((svc.context.objsplit.parent_oid != 0 && svc.context.objsplit.child_oid != 0)
+        && obj->otyp == EGG && (obj->timed || otmp->timed)) {
+        boolean obj_isparent = (obj->o_id == svc.context.objsplit.parent_oid),
+            obj_ischild = (obj->o_id == svc.context.objsplit.child_oid),
+            otmp_isparent = (otmp->o_id == svc.context.objsplit.parent_oid),
+            otmp_ischild = (otmp->o_id == svc.context.objsplit.child_oid);
+
+        if ((obj_isparent && otmp_ischild) || (obj_ischild && otmp_isparent))
+            return TRUE;
+    }
+    return FALSE;
 }
 
 /* the #showgold command */

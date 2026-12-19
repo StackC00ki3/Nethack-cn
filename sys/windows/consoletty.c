@@ -942,8 +942,16 @@ wt_put_wchar(int codepoint)
     } else {
         wbuf[n++] = (WCHAR) codepoint;
     }
-    if (console.is_ready)
+    if (!isatty(1)) {
+        char utf8[MAX_UTF8_SEQUENCE];
+        int len = WideCharToMultiByte(CP_UTF8, 0, wbuf, (int) n, utf8,
+                                      (int) sizeof utf8, NULL, NULL);
+
+        if (len > 0)
+            (void) fwrite(utf8, 1, (size_t) len, stdout);
+    } else if (console.is_ready) {
         WriteConsoleW(console.hConOut, wbuf, n, &unused, NULL);
+    }
 }
 
 RESTORE_WARNING_FORMAT_NONLITERAL
@@ -1045,7 +1053,7 @@ xputc_core_wt(int ch, int xcwflags)
     static uint8 utf8str[MAX_UTF8_SEQUENCE];
 
     // emit_show_cursor();
-    if (console.has_unicode && xcwflags == 0) {
+    if (console.has_unicode && xcwflags == 0 && ttyDisplay) {
         switch (ch) {
         case '\n':
             emit_cursor_down(1);
@@ -1060,6 +1068,16 @@ xputc_core_wt(int ch, int xcwflags)
             emit_cursor_left();
             break;
         default:
+            if (ch >= 0x100) {
+                /* A wide character: the tty layer decodes UTF-8 text into
+                   WCHAR values and passes them to putchar() / xputc().
+                   buffer_write_wt() writes through WriteConsoleA(), which
+                   would re-interpret UTF-8 bytes in the output code page
+                   (437 in Windows Terminal mode), so use the code page
+                   independent WriteConsoleW() here. */
+                wt_put_wchar(ch);
+                break;
+            }
             wch[0] = (xcwflags == 0 && ch >= 0 && ch < SIZE(console.cpMap))
                          ? console.cpMap[ch]
                          : ch;
@@ -2229,13 +2247,21 @@ nethack_enter_consoletty(void)
     console.hConIn = GetStdHandle(STD_INPUT_HANDLE);
     nhassert(console.hConIn != NULL);
 
-    /* grow the size of the console buffer if it is not wide enough */
-    if (console.orig.csbi.dwSize.X < console.width) {
-        COORD screen_size = { 0 };
+    if (!console.WindowsTerminal) {
+        /* grow the size of the console buffer if it is not wide enough */
+        if ((console.orig.csbi.srWindow.Right
+             - console.orig.csbi.srWindow.Left + 1)
+            < console.width) {
+            /* && console.orig.csbisrWindow.Bottom -
+             * console.orig.csbisrWindow.Top
+             * + 1 */
+            /* if (console.orig.csbi.dwSize.X < console.width) { */
+            COORD screen_size = { 0 };
 
-        screen_size.Y = console.orig.csbi.dwSize.Y,
-        screen_size.X = console.width;
-        SetConsoleScreenBufferSize(console.hConOut, screen_size);
+            screen_size.Y = console.orig.csbi.dwSize.Y,
+            screen_size.X = console.width;
+            SetConsoleScreenBufferSize(console.hConOut, screen_size);
+        }
     }
 
     if (console.WindowsTerminal) {
@@ -2709,11 +2735,15 @@ buffer_write_wt(uint8_t *buffer, size_t sz)
 {
     DWORD unused;
 
-    if (!console.is_ready)
-        return;
+    if (!isatty(1)) {
+        fprintf(stdout, "%s", buffer);
+    } else {
+        if (!console.is_ready)
+            return;
 
-    WriteConsoleA(console.hConOut, (LPCSTR) buffer,
-                  (int) sz, &unused, NULL);
+        WriteConsoleA(console.hConOut, (LPCSTR) buffer, (int) sz, &unused,
+                      NULL);
+    }
 }
 
 void

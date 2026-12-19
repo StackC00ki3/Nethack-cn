@@ -719,7 +719,7 @@ apply_customizations(
     struct customization_detail *details;
     struct symset_customization *sc;
     boolean at_least_one = FALSE,
-            do_colors = ((docustomize & do_custom_colors) != 0);
+        do_colors = ((docustomize & do_custom_colors) != 0);
 #ifdef ENHANCED_SYMBOLS
     boolean do_symbols = ((docustomize & do_custom_symbols) != 0);
 #endif
@@ -743,7 +743,7 @@ apply_customizations(
                                              details->content.urep.u.utf8str);
                     }
                 }
-#endif
+#endif  /* ENHANCED_SYMBOLS */
                 if (iflags.customcolors && do_colors) {
                     if (sc->custtype == custom_nhcolor) {
                         gmap = &glyphmap[details->content.ccolor.glyphidx];
@@ -1070,11 +1070,19 @@ parse_id(
         return 0;
     }
     if (dump_ids) {
+        if (nomakedefs.git_sha) {
+            Fprintf(fp, "NetHack Git SHA: %s\n\n",
+                       nomakedefs.git_sha);
+        }
+
         /* iterate and dump every named glyph */
         for (glyph = 0; glyph < MAX_GLYPH; ++glyph) {
             if (compose_glyph_name(glyph, buf, sizeof buf))
                 Fprintf(fp, "(%04d) %s\n", glyph, buf);
         }
+#if defined(WIN32) && !defined(WIN32CON)
+        wait_synch();
+#endif
         return 1;
     }
     if (is_S) {

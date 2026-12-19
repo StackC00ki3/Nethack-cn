@@ -3,6 +3,9 @@
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
+#ifdef TTY_PERM_INVENT
+#include "wintty.h"
+#endif
 
 #ifdef ENHANCED_SYMBOLS
 
@@ -67,9 +70,14 @@ free_all_glyphmap_u(void)
                 free(glyphmap[glyph].u->utf8str);
                 glyphmap[glyph].u->utf8str = 0;
             }
+            glyphmap[glyph].u->utf32ch= 0;
             free(glyphmap[glyph].u);
             glyphmap[glyph].u = 0;
         }
+#if defined(TTY_GRAPHICS) && defined(TTY_PERM_INVENT)
+        if (WINDOWPORT(tty))
+            ttyinv_fixup_gi(glyph);
+#endif
     }
     /* Prevent use after free from gg.gbuf */
     for (y = 0; y < ROWNO; ++y) {

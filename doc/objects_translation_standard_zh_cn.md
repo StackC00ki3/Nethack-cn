@@ -162,8 +162,8 @@
 | single-edged polearm | 单刃长柄武器 |  |
 | angled poleaxe | 成角的战斧 |  |
 | long poleaxe | 长战斧 |  |
-| pole cleaver | 极切肉刀 |  |
-| pole sickle | 极镰刀 |  |
+| pole cleaver | 长柄切肉刀 |  |
+| pole sickle | 长柄镰刀 |  |
 | pruning hook | 修枝刀 |  |
 | hooked polearm | 弯曲长柄武器 |  |
 | pronged polearm | 分叉长柄武器 |  |

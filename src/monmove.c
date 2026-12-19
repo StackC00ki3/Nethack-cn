@@ -414,6 +414,7 @@ bee_eat_jelly(struct monst *mon, struct obj *obj)
         if (DEADMONSTER(mon))
             return 1; /* dead; apparently queen bees have been genocided */
         mon->mfrozen = m_delay, mon->mcanmove = 0;
+        mon->mtimed_sleep = 0;
         return 0; /* bee used its move */
     }
     return -1; /* a queen is already present; ordinary bee hasn't moved yet */
@@ -1634,10 +1635,10 @@ postmov(
                 dissolve_bars(mtmp->mx, mtmp->my);
                 return MMOVE_DONE;
             } else if (flags.verbose && canseemon(mtmp))
-                Norep("%s%s了铁栅栏%s.", Monnam(mtmp),
-                      /* pluralization fakes verb conjugation */
-                      makeplural(locomotion(ptr, "穿过")),
-                      passes_walls(ptr) ? "" : "之间");
+                Norep("%s%s%s了铁栅栏.", Monnam(mtmp),
+                      /* pluralization fakes verb conjugation */ //Francium-223评: 我可以说无可奉告吗...
+                      makeplural(locomotion(ptr, "穿")),
+                      passes_walls(ptr) ? "过" : "进"); //我知道不是进, 但是,,,
         } /* doors and bars */
 
         /* possibly dig */

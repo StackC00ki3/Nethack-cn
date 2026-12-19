@@ -78,9 +78,9 @@
 
 #elif defined(DUMP_ENUMS_PCHAR)
 /* allmain.c */
-#define PCHAR(idx, ch, sym, bdesc, desc, clr) { sym, #sym },
+#define PCHAR(idx, ch, sym, bdesc, desc, clr) { sym, #sym, 0 },
 #ifndef PCHAR2
-#define PCHAR2(idx, ch, sym, tilenm, bdesc, desc, clr) { sym, #sym },
+#define PCHAR2(idx, ch, sym, tilenm, bdesc, desc, clr) { sym, #sym, 0 },
 #endif
 #endif
 
@@ -161,10 +161,10 @@
     PCHAR2(58, '^',  S_fire_trap, "fire trap", "fire trap", "火焰陷阱", CLR_ORANGE)
     PCHAR2(59, '^',  S_pit, "pit", "pit", "深坑", CLR_BLACK)
     PCHAR2(60, '^',  S_spiked_pit, "spiked pit", "spiked pit", "有刺的坑", CLR_BLACK)
-    PCHAR2(61, '^',  S_hole, "hole", "hole", "洞穴", CLR_BROWN)
+    PCHAR2(61, '^',  S_hole, "hole", "hole", "洞", CLR_BROWN)
     PCHAR2(62, '^',  S_trap_door, "trap door", "trap door", "陷阱门", CLR_BROWN)
     PCHAR2(63, '^',  S_teleportation_trap, "teleportation trap", "teleportation trap", "传送陷阱", CLR_MAGENTA)
-    PCHAR2(64, '^',  S_level_teleporter, "level teleporter", "level teleporter", "层级传送器", CLR_MAGENTA)
+    PCHAR2(64, '^',  S_level_teleporter, "level teleporter", "level teleporter", "层间传送陷阱", CLR_MAGENTA)
     PCHAR2(65, '^',  S_magic_portal, "magic portal", "magic portal", "魔法传送门", CLR_BRIGHT_MAGENTA)
     PCHAR2(66, '"',  S_web, "web", "web", "蜘蛛网", CLR_GRAY)
     PCHAR2(67, '^',  S_statue_trap, "statue trap", "statue trap", "雕像陷阱", CLR_GRAY)
@@ -279,11 +279,11 @@
 
 /* allmain.c */
 #elif defined(DUMP_ENUMS_MONSYMS)
-#define MONSYM(idx, ch, basename, sym, desc) { sym, #sym },
+#define MONSYM(idx, ch, basename, sym, desc) { sym, #sym, 0 },
 
 #elif defined(DUMP_ENUMS_MONSYMS_DEFCHAR)
 #define MONSYM(idx, ch, basename, sym, desc) \
-    { DEF_##basename, "DEF_" #basename },
+    { DEF_##basename, "DEF_" #basename, 0 },
 
 #endif
 
@@ -424,17 +424,17 @@
 #elif defined(DUMP_ENUMS_OBJCLASS_DEFCHARS)
 /* allmain.c */
 #define OBJCLASS(idx, ch, basename, sym, name, explain) \
-    { basename##_SYM, #basename "_SYM" },
+    { basename##_SYM, #basename "_SYM", 0 },
 
 #elif defined(DUMP_ENUMS_OBJCLASS_CLASSES)
 /* allmain.c */
 #define OBJCLASS(idx, ch, basename, sym, name, explain) \
-    { basename##_CLASS, #basename "_CLASS" },
+    { basename##_CLASS, #basename "_CLASS", 0 },
 
 #elif defined(DUMP_ENUMS_OBJCLASS_SYMS)
 /* allmain.c */
 #define OBJCLASS(idx, ch, basename, sym, name, explain) \
-    { sym , #sym },
+    { sym , #sym, 0 },
 #endif
 
 /* OBJCLASS with extra arg */
@@ -446,13 +446,13 @@
     { sname, name, explain },
 #elif defined(DUMP_ENUMS_OBJCLASS_DEFCHARS)
 #define OBJCLASS2(idx, ch, basename, sname, sym, name, explain) \
-    { sname, #sname },
+    { sname, #sname, 0 },
 #elif defined(DUMP_ENUMS_OBJCLASS_CLASSES)
 #define OBJCLASS2(idx, ch, basename, sname, sym, name, explain) \
-    { basename##_CLASS, #basename "_CLASS" },
+    { basename##_CLASS, #basename "_CLASS", 0 },
 #elif defined(DUMP_ENUMS_OBJCLASS_SYMS)
 #define OBJCLASS2(idx, ch, basename, sname, sym, name, explain) \
-    { sym , #sym },
+    { sym , #sym, 0 },
 #else
 #define OBJCLASS2(idx, ch, basename, sname, sym, name, explain) \
     OBJCLASS(idx, ch, basename, sym, name, explain)

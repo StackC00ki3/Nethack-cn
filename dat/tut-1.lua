@@ -32,10 +32,10 @@ des.level_flags("mazelevel", "noflip",
 
 des.map([[
 ---------------------------------------------------------------------------
-|-.--|.......|......|..S....|.F.......|.............|.......|.............|
+|-.--|.......|......|..S....|.F.......|.............|........|............|
 |.-..........|......|--|....|.F.....|.|S-------.....|.....................|
-||.--|.......|..T......|....|.F.....|.|.......|.....|.......|.............|
-||.|.|.......|......|-.|....|.F.....|.|.......|.....|--------.............|
+||.--|.......|..T......|....|.F.....|.|.......|.....|........|............|
+||.|.|.......|......|-.|....|.F.....|.|.......|.....|---------............|
 ||.|.|.......|......||.|-.-----------.-.......|-S----.....................|
 |-+-S---------..---.||........................|...|.......................|
 |......|          |.-------------------.......|...|....--S----............|
@@ -320,17 +320,19 @@ des.trap({ type = "trap door", coord = { 73,15 } });
 
 --
 
-des.engraving({ coord = { 60,2 }, type = "engrave", text = "施法", degrade = false });
+des.engraving({ coord = { 61,2 }, type = "engrave", text = "施法", degrade = false });
 if (u.uenmax < 5) then
    -- TODO: make sure hero has enough Pw to cast the spell (5 pw) instead?
+   -- TODO: this test is done at level creation. hero may have gained a level since then.
    -- TODO: ensure the first cast of this spell succeeds?
-   des.engraving({ coord = { 59,2 }, type = "engrave", text = "不幸的是, 你的能量不够用来施放法术.", degrade = false });
+   des.engraving({ coord = { 60,2 }, type = "engrave", text = "不幸的是, 你的能量不足以施放法术.", degrade = false });
 end
+des.engraving({ coord = { 59,2 }, type = "engrave", text = "按'" .. tut_key("showspells") .. "'查看已知法术.", degrade = false });
 des.engraving({ coord = { 57,2 }, type = "engrave", text = "按'" .. tut_key("pickup") .. "'捡起魔法书", degrade = false });
 des.object({ coord = { 57,2 }, id = "spellbook of light", buc = "blessed" });
 des.engraving({ coord = { 55,2 }, type = "engrave", text = "按'" .. tut_key("read") .. "'阅读魔法书", degrade = false });
 des.engraving({ coord = { 53,2 }, type = "engrave", text = "按'" .. tut_key("cast") .. "'施放法术", degrade = false });
-des.region(selection.area(53,01, 59, 3), "unlit");
+des.region(selection.area(53,01, 60, 3), "unlit");
 
 --
 
