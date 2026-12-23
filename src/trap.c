@@ -6390,7 +6390,13 @@ chest_trap(
                        && *in_rooms(ox, oy, SHOPBASE) == *u.ushops);
 
             pline("%s!", Tobjnam(obj, "爆炸了"));
-            Snprintf(buf, sizeof buf, "%s爆炸", xname(obj));
+            /* suppress user-supplied name(s) here in case the explosion
+               turns out to be fatal; 'buf' is passed to losehp() below
+               where we'll need to avoid KILLED_BY_AN */
+            Snprintf(buf, sizeof buf, "%s爆炸", killer_xname(obj));
+            /* fix uo "an exploding a chest" */
+            (void) strsubst(buf, "一个", ""); //危险:
+            //危险: (void) strsubst(buf, " a ", " ");
 
             if (costly)
                 loss += stolen_value(obj, ox, oy, (boolean) shkp->mpeaceful,
@@ -6423,8 +6429,7 @@ chest_trap(
                 delobj(otmp);
             }
             wake_nearby(FALSE);
-            losehp(Maybe_Adjust_Phys(d(6, 6), STRANGE_OBJECT), buf,
-                   KILLED_BY);
+            losehp(Maybe_Adjust_Phys(d(6, 6), STRANGE_OBJECT), buf, KILLED_BY);
             exercise(A_STR, FALSE);
             if (costly && loss) {
                 if (insider) {

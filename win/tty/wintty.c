@@ -258,6 +258,7 @@ static void set_condition_length(void);
 static int make_things_fit(boolean);
 static void shrink_enc(int);
 static void shrink_dlvl(int);
+static void clear_menu_key_cmd_overrides(winid);
 #if (NH_DEVEL_STATUS != NH_STATUS_RELEASED)
 static void status_sanity_check(void);
 #endif /* NH_DEVEL_STATUS */
@@ -806,11 +807,13 @@ tty_askname(void)
 #endif
                     msmsg("%c", c);
 #else
+                /* UNIX and WIN32CON w/WindowsTerminal */
                 (void) putchar(c);
 #endif
                 svp.plname[ct++] = c;
 #ifdef WIN32CON
-                ttyDisplay->curx++;
+                if (!wincon_WindowsTerminalActive())
+                    ttyDisplay->curx++;
 #endif
             }
         }
@@ -837,9 +840,17 @@ tty_get_nh_event(void)
 static void
 getret(void)
 {
-#if defined(MICRO) || defined(WIN32CON)
+#if defined(MICRO)
     getreturn("继续");
 #else
+#ifdef WIN32CON
+    if (flags.standout)
+        standoutbeg();
+    getreturn("继续");
+    if (flags.standout)
+        standoutend();
+#else
+    /* !MICRO && !WIN32CON */
     if (!isatty(STDIN_FILENO) || program_state.early_options)
         return;
     HUPSKIP();
@@ -852,7 +863,8 @@ getret(void)
     if (flags.standout)
         standoutend();
     xwaitforspace(" ");
-#endif
+#endif /* !WIN32CON */
+#endif /* !MICRO */
     iflags.raw_printed = 0;
 }
 
@@ -1878,6 +1890,13 @@ process_menu_window(winid window, struct WinDesc *cw)
         default: {
             int menucmd = get_menu_key_cmd(morc);
 
+            if (menucmd != MENUCMD_NONE) {
+                int idx = get_menu_key_cmd_idx_by_cmd(menucmd);
+
+                if ((idx >= 0 && idx < MAX_MENU_MAPPED_CMDS) && cw->cmd_overrides[idx])
+                    menucmd = MENUCMD_NONE;
+            }
+
             if (morc == ' ')
                 menucmd = MENUCMD_NEXT_PAGE;
 
@@ -2892,6 +2911,7 @@ tty_start_menu(winid window, unsigned long mbehavior)
 #endif
 
     tty_clear_nhwindow(window);
+    clear_menu_key_cmd_overrides(window);
     return;
 }
 
@@ -2918,6 +2938,7 @@ tty_add_menu(
     tty_menu_item *item;
     const char *newstr;
     char buf[4 + BUFSZ];
+    int idx;
 
     HUPSKIP();
     if (str == (const char *) 0)
@@ -2957,6 +2978,10 @@ tty_add_menu(
     item->selected = preselected;
     item->itemflags = itemflags;
     item->selector = ch;
+    /* allow the selector to override default menu commands */
+    if ((idx = get_menu_key_cmd_idx_by_key(ch))
+                    < MAX_MENU_MAPPED_CMDS && idx >= 0)
+        cw->cmd_overrides[idx] = TRUE;
     item->gselector = gch;
     item->attr = attr;
     item->color = clr;
@@ -2965,6 +2990,19 @@ tty_add_menu(
 
     item->next = cw->mlist;
     cw->mlist = item;
+}
+
+static void
+clear_menu_key_cmd_overrides(winid window)
+{
+    int i;
+    struct WinDesc *cw;
+
+    if (window == WIN_ERR || (cw = wins[window]) == (struct WinDesc *) 0)
+        return;
+
+    for (i = 0; i < MAX_MENU_MAPPED_CMDS; i++)
+        cw->cmd_overrides[i] = FALSE;
 }
 
 /* Invert the given list, can handle NULL as an input. */
@@ -4481,7 +4519,8 @@ tty_raw_print(const char *str)
     puts(str);
     (void) fflush(stdout);
 #if defined(WIN32CON)
-    puts("\r\n");
+    if (wincon_rawprint_behavior == 0)
+        puts("\r\n");
 #endif
 #endif /* MICRO */
 #if defined(WIN32CON)
@@ -4515,6 +4554,7 @@ tty_raw_print_bold(const char *str)
 #if !defined(MICRO)
     (void) fputs(str, stdout);
 #if defined(WIN32CON)
+    if (wincon_rawprint_behavior == 0)
         puts("\r\n");
 #endif
 #endif /* MICRO */
