@@ -1092,6 +1092,14 @@ status_enlightenment(int mode, int final)
 
         (void) trap_predicament(predicament, final, wizard);
         if (u.usteed) { /* not `Riding' here */
+            if (!steedname) {
+                /* this can happen, so fix it */
+                steedname = (x_monnam(u.usteed,
+                                      u.usteed->mtame ? ARTICLE_YOUR : ARTICLE_THE,
+                                      (char *) 0,
+                                      (SUPPRESS_SADDLE | SUPPRESS_HALLUCINATION),
+                                      FALSE));
+            }
             Sprintf(buf, "%s%s", anchored ? "你和" : "", steedname);
             *buf = highc(*buf);
             enl_msg(buf, (anchored ? "正" : "正"),

@@ -353,6 +353,18 @@ char *
 s_suffix(const char *s)
 {
     return (char *) s;
+    static char buf[BUFSZ];
+
+    Strcpy(buf, s);
+    if (!strcmpi(buf, "it")) /* it -> its */
+        Strcat(buf, "s");
+    else if (!strcmpi(buf, "you")) /* you -> your */
+        Strcat(buf, "r");
+    else if (buf[0] != '\0' && *(eos(buf) - 1) == 's') /* Xs -> Xs' */
+        Strcat(buf, "'");
+    else /* X -> X's */
+        Strcat(buf, "'s");
+    return buf;
 }
 
 /* construct a gerund (a verb formed by appending "ing" to a noun) */
@@ -596,7 +608,9 @@ strNsubst(
             }
         }
         /* no match (or len==0) so retain current character */
-        *op++ = *bp++;
+        if (op < &workbuf[BUFSZ - 1]) {
+            *op++ = *bp++;
+        }
     }
     if (!len && n == ocount + 1) {
         /* special case: orig=="" (!len) and n==strlen(inoutbuf)+1,
@@ -1138,3 +1152,4 @@ what_datamodel_is_this(int retidx, int szshort, int szint, int szlong, int szll,
 }
 #undef MAX_D
 /*hacklib.c*/
+

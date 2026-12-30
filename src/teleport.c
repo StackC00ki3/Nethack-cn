@@ -1452,6 +1452,10 @@ domagicportal(struct trap *ttmp)
         You_feel("眩晕了片刻, 但什么都没有发生...");
         return;
     }
+    if (ttmp->dst.dlevel == -1 || ttmp->dst.dnum == -1) {
+        You("feel nostalgic for the Great Smoky Mountains.");
+        return;
+    }
 
     target_level = ttmp->dst;
 

@@ -422,6 +422,11 @@ makerooms(void)
             } else {
                 if (!create_room(-1, -1, -1, -1, -1, -1, OROOM, -1))
                     break;;
+#ifdef SPECIALIZATION
+                topologize(&svr.rooms[svn.nroom - 1], FALSE); /* set roomno */
+#else
+                topologize(&svr.rooms[svn.nroom - 1]); /* set roomno */
+#endif
             }
         }
     }
@@ -784,12 +789,12 @@ makeniche(int trap_type)
                     (void) set_levltyp(xx, yy, IRONBARS);
                     if (rn2(3))
                         (void) mkcorpstat(CORPSE, (struct monst *) 0,
-                                          mkclass(S_HUMAN, 0), xx,
-                                          yy + dy, TRUE);
+                                          mkclass(S_HUMAN, 0),
+                                          xx, yy + dy, CORPSTAT_INIT);
                 }
                 if (!svl.level.flags.noteleport)
-                    (void) mksobj_at(SCR_TELEPORTATION, xx, yy + dy, TRUE,
-                                     FALSE);
+                    (void) mksobj_at(SCR_TELEPORTATION,
+                                     xx, yy + dy, TRUE, FALSE);
                 if (!rn2(3))
                     (void) mkobj_at(RANDOM_CLASS, xx, yy + dy, TRUE);
             }

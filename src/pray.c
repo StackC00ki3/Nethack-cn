@@ -2137,7 +2137,7 @@ can_pray(boolean praying) /* false means no messages should be given */
     gp.p_trouble = in_trouble();
 
     if (is_demon(gy.youmonst.data) /* ok if chaotic or none (Moloch) */
-        && (gp.p_aligntyp == A_LAWFUL || gp.p_aligntyp != A_NEUTRAL)) {
+        && (gp.p_aligntyp == A_LAWFUL || gp.p_aligntyp == A_NEUTRAL)) {
         if (praying)
             pline_The("光是向%s的神祈祷这个念头就让你感到反感.",
                       gp.p_aligntyp ? "秩序" : "中立");

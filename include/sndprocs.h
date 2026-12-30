@@ -53,6 +53,11 @@ struct sound_procs {
     void (*sound_soundeffect)(char *desc, int32_t, int32_t volume);
     void (*sound_hero_playnotes)(int32_t instrument, const char *str,
                                  int32_t volume);
+    /* note: when implementing this for a potentially setuid/setgid install,
+       it will by default have NetHack's permissions, but should open filename
+       with the user's permissions instead (which may involve dropping
+       permissions after forking, or temporarily dropping them to read the
+       file0 */
     void (*sound_play_usersound)(char *filename, int32_t volume, int32_t idx);
     void (*sound_ambience)(int32_t ambience_action, int32_t ambienceid,
                            int32_t proximity);
@@ -220,7 +225,7 @@ SoundAchievement(0, sa2_xpleveldown, level);
 /* Player's perspective, not the hero's; no Deaf suppression */
 #define SoundeffectEvenIfDeaf(seid, vol) \
     do {                                                                      \
-        if (iflags.sounds && !soundprocs.sound_soundeffect                    \
+        if (iflags.sounds && soundprocs.sound_soundeffect                     \
           && ((soundprocs.sound_triggers & SOUND_TRIGGER_SOUNDEFFECTS) != 0)) \
             (*soundprocs.sound_soundeffect)(emptystr, (seid), (vol));         \
     } while(0)

@@ -398,6 +398,16 @@
 /* # define ZLIB_COMP */            /* ZLIB for compression */
 #endif
 
+
+/*
+ *      SAVECONFIG.
+ *      include the ability to select an option to save your current
+ *      config settings out to a config file.
+ *      Update for 5.0.1: Changes were made for 5.0.1 that should make this
+ *      much safer to enable now, but it is left out by default.
+ */
+/* #define SAVECONFIG */     /* Be aware of security implications of write */
+
 /*
  *      Data librarian.  Defining DLB places most of the support files into
  *      a tar-like file, thus making a neater installation.  See *conf.h

@@ -1847,12 +1847,14 @@ struct ext_func_tab extcmdlist[] = {
               do_rush, PREFIXCMD, NULL },
     { 'S',    "save", "保存并退出",
               dosave, IFBURIED | GENERALCMD | NOFUZZERCMD, NULL },
+#ifdef SAVECONFIG
     { '\0',   "saveoptions", "保存游戏设置",
               do_write_config_file,
               IFBURIED | GENERALCMD | NOFUZZERCMD, NULL },
-    { 's',    "search", "搜索陷阱和暗门",
-              dosearch, IFBURIED | CMD_M_PREFIX, "搜索" },
-    { '*',    "seeall", "显示所有正在使用的装备",
+#endif
+    { 's',    "search", "search for traps and secret doors",
+              dosearch, IFBURIED | CMD_M_PREFIX, "searching" },
+    { '*',    "seeall", "show all equipment in use",
               doprinuse, IFBURIED | GENERALCMD | CMD_M_PREFIX, NULL },
     { AMULET_SYM, "seeamulet", "显示正在戴着的护身符",
               dopramulet, IFBURIED | GENERALCMD | CMD_M_PREFIX, NULL },

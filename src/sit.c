@@ -521,7 +521,7 @@ dosit(void)
             if (!rn2(10) && uarm)
                 (void) water_damage(uarm, "盔甲", TRUE);
             if (!rn2(10) && uarmf && uarmf->otyp != WATER_WALKING_BOOTS)
-                (void) water_damage(uarm, "盔甲", TRUE);
+                (void) water_damage(uarmf, "盔甲", TRUE);
         }
     } else if (IS_SINK(typ)) {
         You(sit_message, defsyms[S_sink].explanation);

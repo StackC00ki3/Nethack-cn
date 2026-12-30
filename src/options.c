@@ -445,6 +445,7 @@ staticfn void wc_set_font_name(int, char *);
 staticfn int wc_set_window_colors(char *);
 staticfn boolean illegal_menu_cmd_key(uchar);
 staticfn const char *term_for_boolean(int, boolean *);
+staticfn int symset_core(int, int, int, boolean, char *, char *);
 
 /* ask user if they want a tutorial, except if tutorial boolean option has
    been set in config - either on or off - in which case just obey that
@@ -3503,8 +3504,12 @@ optfn_roguesymset(int optidx, int req, boolean negated UNUSED, char *opts,
     return optn_ok;
 }
 
-staticfn int
-optfn_role(int optidx, int req, boolean negated, char *opts, char *op)
+optfn_role(
+    int optidx,
+    int req,
+    boolean negated,
+    char *opts,
+    char *op)
 {
     if (req == do_init) {
         return optn_ok;
@@ -4061,36 +4066,40 @@ extern const char *const known_handling[];     /* symbols.c */
 extern const char *const known_restrictions[]; /* symbols.c */
 
 staticfn int
-optfn_symset(int optidx, int req, boolean negated UNUSED, char *opts,
-             char *op)
+symset_core(
+    int symsetidx,
+    int optidx, int req, boolean negated UNUSED,
+    char *opts, char *op)
 {
     if (req == do_init) {
         return optn_ok;
     }
     if (req == do_set) {
         if (op != empty_optstr) {
-            if (gs.symset[PRIMARYSET].name)
-                free((genericptr_t) gs.symset[PRIMARYSET].name),
-                    gs.symset[PRIMARYSET].name = 0;
-            gs.symset[PRIMARYSET].name = dupstr(op);
-            if (!read_sym_file(PRIMARYSET)) {
-                clear_symsetentry(PRIMARYSET, TRUE);
+            if (gs.symset[symsetidx].name)
+                free((genericptr_t) gs.symset[symsetidx].name),
+                gs.symset[symsetidx].name = 0;
+            gs.symset[symsetidx].name = dupstr(op);
+            if (!read_sym_file(symsetidx)) {
+                clear_symsetentry(symsetidx, TRUE);
                 config_error_add(
-                    "Unable to load symbol set \"%s\" from \"%s\"", op,
-                    SYMBOLS);
+                    "Unable to load %ssymbol set \"%s\" from \"%s\"",
+                    (symsetidx == ROGUESET) ? "rogue" : "",
+                    op, SYMBOLS);
                 return optn_err;
             } else {
-                if (gs.symset[PRIMARYSET].handling) {
+                if (gs.symset[symsetidx].handling) {
 #ifndef ENHANCED_SYMBOLS
-                    if (gs.symset[PRIMARYSET].handling == H_UTF8) {
+                    if (gs.symset[symsetidx].handling == H_UTF8) {
                         config_error_add(
-                            "Unavailable symset handler \"%s\" for %s",
+                            "Unavailable %ssymset handler \"%s\" for %s",
+                            (symsetidx == ROGUESET) ? "rogue" : "",
                             known_handling[H_UTF8], op);
-                        load_symset("default", PRIMARYSET);
+                        load_symset("default", symsetidx);
                     }
 #endif
                 }
-                switch_symbols(gs.symset[PRIMARYSET].name != (char *) 0);
+                switch_symbols(gs.symset[symsetidx].name != (char *) 0);
                 go.opt_need_redraw = go.opt_need_glyph_reset = TRUE;
                 go.opt_symset_changed = TRUE;
             }
@@ -4100,20 +4109,24 @@ optfn_symset(int optidx, int req, boolean negated UNUSED, char *opts,
     }
     if (req == get_val) {
         Sprintf(opts, "%s",
-                gs.symset[PRIMARYSET].name ? gs.symset[PRIMARYSET].name
-                                           : "default");
-        if (gc.currentgraphics == PRIMARYSET && gs.symset[PRIMARYSET].name)
+                gs.symset[symsetidx].name ? gs.symset[symsetidx].name
+                : "default");
+        if (symsetidx == PRIMARYSET
+            && gc.currentgraphics == PRIMARYSET && gs.symset[PRIMARYSET].name)
             Strcat(opts, ", active");
-        if (gs.symset[PRIMARYSET].handling) {
+        else if (symsetidx == ROGUESET
+                 && gc.currentgraphics == ROGUESET && gs.symset[ROGUESET].name)
+            Strcat(opts, ", active");
+        if (gs.symset[symsetidx].handling) {
             Sprintf(eos(opts), ", handler=%s",
-                    known_handling[gs.symset[PRIMARYSET].handling]);
+                    known_handling[gs.symset[symsetidx].handling]);
         }
         return optn_ok;
     }
     if (req == get_cnf_val) {
         Sprintf(opts, "%s",
-                gs.symset[PRIMARYSET].name ? gs.symset[PRIMARYSET].name
-                                           : "default");
+                gs.symset[symsetidx].name ? gs.symset[symsetidx].name
+                : "default");
         return optn_ok;
     }
     if (req == do_handler) {
@@ -4125,14 +4138,36 @@ optfn_symset(int optidx, int req, boolean negated UNUSED, char *opts,
         if (glyphname_hash_indices_loaded())
             empty_glyphname_hash_indices();
         /* apply_customizations(gc.currentgraphics,
-                        (do_custom_colors | do_custom_symbols)); */
+        (do_custom_colors | do_custom_symbols)); */
         return reslt;
     }
     return optn_ok;
 }
 
 staticfn int
-optfn_term_cols(int optidx, int req, boolean negated, char *opts, char *op)
+optfn_symset(
+    int optidx, int req, boolean negated UNUSED,
+    char *opts, char *op)
+{
+    return symset_core(PRIMARYSET,
+                       optidx, req, negated, opts, op);
+}
+
+/* Despite being out of alphabetical order, this is placed
+ * adjacent to optfn_symset() to help simplify maintenance.*/
+staticfn int
+optfn_roguesymset(
+    int optidx, int req, boolean negated UNUSED,
+    char *opts, char *op)
+{
+    return symset_core(ROGUESET,
+                       optidx, req, negated, opts, op);
+}
+
+staticfn int
+optfn_term_cols(
+    int optidx, int req, boolean negated,
+    char *opts, char *op)
 {
     int retval = optn_ok;
     long ltmp;
