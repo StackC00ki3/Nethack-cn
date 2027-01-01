@@ -1,4 +1,4 @@
-/* NetHack 5.0  artilist.h      $NHDT-Date: 1781973076 2026/06/20 16:31:16 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.39 $ */
+/* $NHDT-Header: NetHack 5.0 artilist.h 2026/06/20_22:26:43 NetHack-5.0:1.41 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Robert Patrick Rankin, 2017. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -19,7 +19,7 @@ static const char *const artifact_names[] = {
 #elif defined(DUMP_ARTI_ENUM)
 #define A(nam, enam, typ, s1, s2, mt, atk, dfn, cry, inv, al, cl, rac, \
           gs, gv, cost, clr, bn)                                 \
-    { ART_##bn, "ART_" #bn }
+    { ART_##bn, "ART_" #bn, 0 }
 #else
 /* in artifact.c, set up the actual artifact list structure;
    color field is for an artifact when it glows, not for the item itself */

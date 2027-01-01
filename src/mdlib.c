@@ -1,4 +1,4 @@
-/* NetHack 5.0  mdlib.c  $NHDT-Date: 1781973053 2026/06/20 16:30:53 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.74 $ */
+/* $NHDT-Header: NetHack 5.0 mdlib.c 2026/09/30_14:47:34 NetHack-5.0:1.85 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Kenneth Lorber, Kensington, Maryland, 2015. */
 /* Copyright (c) M. Stephenson, 1990, 1991.                       */
@@ -507,6 +507,11 @@ static const char *const build_opts[] = {
 #endif
 #endif
 #endif
+#ifdef SAVECONFIG
+    "#saveoptions",
+#else
+    "no #saveoptions",
+#endif
 #ifdef UNIX
 #if defined(DEF_PAGER) && !defined(DLB)
     "external pager used for viewing help files",
@@ -559,6 +564,9 @@ static const char *const build_opts[] = {
     "screen control via WIN32 console I/O",
 #endif
 #endif /* NO_TERMS */
+#ifdef WIN32CON
+    "WindowsTerminal",
+#endif
 #ifdef SHELL
     "shell command",
 #endif

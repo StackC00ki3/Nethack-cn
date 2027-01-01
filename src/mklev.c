@@ -1,4 +1,4 @@
-/* NetHack 5.0	mklev.c	$NHDT-Date: 1781973055 2026/06/20 16:30:55 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.207 $ */
+/* $NHDT-Header: NetHack 5.0 mklev.c 2026/10/18_15:05:36 NetHack-5.0:1.212 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Alex Smith, 2017. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -422,6 +422,11 @@ makerooms(void)
             } else {
                 if (!create_room(-1, -1, -1, -1, -1, -1, OROOM, -1))
                     break;;
+#ifdef SPECIALIZATION
+                topologize(&svr.rooms[svn.nroom - 1], FALSE); /* set roomno */
+#else
+                topologize(&svr.rooms[svn.nroom - 1]); /* set roomno */
+#endif
             }
         }
     }
@@ -784,12 +789,12 @@ makeniche(int trap_type)
                     (void) set_levltyp(xx, yy, IRONBARS);
                     if (rn2(3))
                         (void) mkcorpstat(CORPSE, (struct monst *) 0,
-                                          mkclass(S_HUMAN, 0), xx,
-                                          yy + dy, TRUE);
+                                          mkclass(S_HUMAN, 0),
+                                          xx, yy + dy, CORPSTAT_INIT);
                 }
                 if (!svl.level.flags.noteleport)
-                    (void) mksobj_at(SCR_TELEPORTATION, xx, yy + dy, TRUE,
-                                     FALSE);
+                    (void) mksobj_at(SCR_TELEPORTATION,
+                                     xx, yy + dy, TRUE, FALSE);
                 if (!rn2(3))
                     (void) mkobj_at(RANDOM_CLASS, xx, yy + dy, TRUE);
             }
@@ -1263,7 +1268,7 @@ makelevel(void)
     }
     level_status_init();
     level_status.making = 1;
-    gw.whitelist_shk |= 0x02;
+    /* gw.whitelist_shk |= 0x02; */
 
     oinit(); /* assign level dependent obj probabilities */
     clear_level_structures();
@@ -1429,7 +1434,7 @@ makelevel(void)
         nhl_pcall_handle(gl.luacore, 1, 0, "makelevel", NHLpa_panic);
         lua_settop(gl.luacore, 0);
     }
-    gw.whitelist_shk &= ~0x02;
+    /* gw.whitelist_shk &= ~0x02; */
     level_status.making = 0, level_status.ready = 1;
 }
 

@@ -1,5 +1,6 @@
-/* NetHack 5.0	insight.c	$NHDT-Date: 1781973051 2026/06/20 16:30:51 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.139 $ */
+/* $NHDT-Header: NetHack 5.0 insight.c 2026/06/20_22:26:43 NetHack-5.0:1.141 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
+/* Copyright (c) Michael Allison, 2024.                           */
 /* NetHack may be freely redistributed.  See license for details. */
 
 /*
@@ -1091,6 +1092,14 @@ status_enlightenment(int mode, int final)
 
         (void) trap_predicament(predicament, final, wizard);
         if (u.usteed) { /* not `Riding' here */
+            if (!steedname) {
+                /* this can happen, so fix it */
+                steedname = (x_monnam(u.usteed,
+                                      u.usteed->mtame ? ARTICLE_YOUR : ARTICLE_THE,
+                                      (char *) 0,
+                                      (SUPPRESS_SADDLE | SUPPRESS_HALLUCINATION),
+                                      FALSE));
+            }
             Sprintf(buf, "%s%s", anchored ? "你和" : "", steedname);
             *buf = highc(*buf);
             enl_msg(buf, (anchored ? "正" : "正"),
@@ -1529,8 +1538,8 @@ attributes_enlightenment(
         you_are("有火焰抗性", from_what(FIRE_RES));
     item_resistance_message(AD_FIRE, "给予你火焰抗性", final);
     if (Cold_resistance)
-        you_are("有寒冰抗性", from_what(COLD_RES));
-    item_resistance_message(AD_COLD, "给予你寒冰抗性", final);
+        you_are("有寒冷抗性", from_what(COLD_RES));
+    item_resistance_message(AD_COLD, "给予你寒冷抗性", final);
     if (Sleep_resistance)
         you_are("有睡眠抗性", from_what(SLEEP_RES));
     if (Disint_resistance)
@@ -2205,8 +2214,13 @@ show_conduct(int final)
                 Sprintf(eos(buf), " (%ld个", u.uconduct.wisharti);
 
             Sprintf(eos(buf), "%s)",
-                    //(u.uconduct.wisharti == 1L) ? "1 神器" :
-                                                  "神器");
+                    //(u.uconduct.wisharti == 1L) ? "an artifact" :
+                                                "神器");
+        }
+        if (u.uconduct.failed_wishes) {
+            Sprintf(eos(buf), ", %ld个失败%s",
+                    u.uconduct.failed_wishes,
+                    (u.uconduct.failed_wishes > 1L) ? "" : "");
         }
         you_have_X(buf);
 
@@ -3153,7 +3167,7 @@ doborn(void)
     char buf[BUFSZ];
     int nborn = 0, ndied = 0;
 
-    putstr(datawin, 0, "died born");
+    putstr(datawin, 0, "死亡 出生");
     for (i = LOW_PM; i < NUMMONS; i++)
         if (svm.mvitals[i].born || svm.mvitals[i].died
             || (svm.mvitals[i].mvflags & G_GONE) != 0) {

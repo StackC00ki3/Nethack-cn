@@ -1,4 +1,4 @@
-/* NetHack 5.0	dog.c	$NHDT-Date: 1781973045 2026/06/20 16:30:45 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.197 $ */
+/* $NHDT-Header: NetHack 5.0 dog.c 2026/08/23_22:51:13 NetHack-5.0:1.200 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Robert Patrick Rankin, 2011. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -456,14 +456,16 @@ mon_arrive(struct monst *mtmp, int when)
     fromdlev.dnum = mtmp->mtrack[2].x;
     fromdlev.dlevel = mtmp->mtrack[2].y;
     mon_track_clear(mtmp);
-    /* in case Protection_from_shape_changers is different now from when
-       'mtmp' went onto the migrating monsters list; that's handled in
-       getlev() when returning to a previously visited level and by the
-       special level code for monsters specified in the level, but needed
-       here for monsters migrating to a newly created level */
-    restore_cham(mtmp);
+    /* restore_cham() below: in case Protection_from_shape_changers is
+       different now from when 'mtmp' went onto the migrating monsters
+       list; that's handled in getlev() when returning to a previously
+       visited level and by the special level code for monsters specified
+       in the level, but needed here for monsters migrating to a newly
+       created level; it waits until 'mtmp' is on the map because
+       reverting to normal shape redisplays it at <mx,my> */
 
     if (mtmp == u.usteed) {
+        restore_cham(mtmp); /* steed is already at the hero's spot */
         mtmp->mstate &= ~MON_STILL_ARRIVING;
         return; /* don't place steed on the map */
     }
@@ -478,6 +480,8 @@ mon_arrive(struct monst *mtmp, int when)
             rloc_to(mtmp, u.ux, u.uy);
         else
             mnexto(mtmp, RLOC_NOMSG);
+        if (mtmp->mx) /* mnexto() might have put it in limbo */
+            restore_cham(mtmp);
         mtmp->mstate &= ~MON_STILL_ARRIVING;
         return;
     } else if (when == Wiz_arrive) {
@@ -620,6 +624,8 @@ mon_arrive(struct monst *mtmp, int when)
             relmon(mtmp, &failed_arrivals);
         else /* when==Wiz_arrive => not being called by losedogs() */
             m_into_limbo(mtmp);
+    } else {
+        restore_cham(mtmp);
     }
     mtmp->mstate &= ~MON_STILL_ARRIVING;
 }
@@ -1019,6 +1025,8 @@ dogfood(struct monst *mon, struct obj *obj)
 
         if (obj->otyp == CORPSE && is_rider(fptr))
             return TABU;
+        if (obj->otyp == CORPSE && obj_has_timer(obj, ZOMBIFY_MON))
+            return POISON;
         if ((obj->otyp == CORPSE || obj->otyp == EGG)
             && flesh_petrifies(fptr) /* c*ckatrice or Medusa */
             && !resists_ston(mon))

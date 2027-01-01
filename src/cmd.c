@@ -1,4 +1,4 @@
-/* NetHack 5.0	cmd.c	$NHDT-Date: 1781973043 2026/06/20 16:30:43 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.772 $ */
+/* $NHDT-Header: NetHack 5.0 cmd.c 2026/09/30_14:47:34 NetHack-5.0:1.788 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Robert Patrick Rankin, 2013. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -129,6 +129,7 @@ staticfn void mcmd_addmenu(winid, int, const char *);
 staticfn int there_cmd_menu_self(winid, coordxy, coordxy, int *);
 staticfn int there_cmd_menu_next2u(winid, coordxy, coordxy, int, int *);
 staticfn int there_cmd_menu_far(winid, coordxy, coordxy, int);
+staticfn boolean mousebtn_has_lookat(void);
 staticfn int there_cmd_menu_common(winid, coordxy, coordxy, int, int *);
 staticfn void act_on_act(int, coordxy, coordxy);
 staticfn char there_cmd_menu(coordxy, coordxy, int);
@@ -1129,33 +1130,33 @@ doterrain(void)
     any = cg.zeroany;
     any.a_int = 1;
     add_menu(men, &nul_glyphinfo, &any, 0, 0, ATR_NONE, clr,
-             "known map without monsters, objects, and traps",
+             "已知地图（不含怪物、物品和陷阱）",
              MENU_ITEMFLAGS_SELECTED);
     any.a_int = 2;
     add_menu(men, &nul_glyphinfo, &any, 0, 0, ATR_NONE,
-             clr, "known map without monsters and objects",
+             clr, "已知地图（不含怪物和物品）",
              MENU_ITEMFLAGS_NONE);
     any.a_int = 3;
     add_menu(men, &nul_glyphinfo, &any, 0, 0, ATR_NONE,
-             clr, "known map without monsters",
+             clr, "已知地图（不含怪物）",
              MENU_ITEMFLAGS_NONE);
     if (discover || wizard) {
         any.a_int = 4;
         add_menu(men, &nul_glyphinfo, &any, 0, 0, ATR_NONE,
-                 clr, "full map without monsters, objects, and traps",
+                 clr, "完整地图（不含怪物、物品和陷阱）",
                  MENU_ITEMFLAGS_NONE);
         if (wizard) {
             any.a_int = 5;
             add_menu(men, &nul_glyphinfo, &any, 0, 0, ATR_NONE,
-                     clr, "internal levl[][].typ codes in base-36",
+                     clr, "内部 levl[][].typ 代码（36 进制）",
                      MENU_ITEMFLAGS_NONE);
             any.a_int = 6;
             add_menu(men, &nul_glyphinfo, &any, 0, 0, ATR_NONE,
-                     clr, "legend of base-36 levl[][].typ codes",
+                     clr, "36 进制 levl[][].typ 代码图例",
                      MENU_ITEMFLAGS_NONE);
         }
     }
-    end_menu(men, "View which?");
+    end_menu(men, "查看哪一个？");
 
     n = select_menu(men, PICK_ONE, &sel);
     destroy_nhwindow(men);
@@ -1846,12 +1847,14 @@ struct ext_func_tab extcmdlist[] = {
               do_rush, PREFIXCMD, NULL },
     { 'S',    "save", "保存并退出",
               dosave, IFBURIED | GENERALCMD | NOFUZZERCMD, NULL },
+#ifdef SAVECONFIG
     { '\0',   "saveoptions", "保存游戏设置",
               do_write_config_file,
               IFBURIED | GENERALCMD | NOFUZZERCMD, NULL },
-    { 's',    "search", "搜索陷阱和暗门",
-              dosearch, IFBURIED | CMD_M_PREFIX, "搜索" },
-    { '*',    "seeall", "显示所有正在使用的装备",
+#endif
+    { 's',    "search", "search for traps and secret doors",
+              dosearch, IFBURIED | CMD_M_PREFIX, "searching" },
+    { '*',    "seeall", "show all equipment in use",
               doprinuse, IFBURIED | GENERALCMD | CMD_M_PREFIX, NULL },
     { AMULET_SYM, "seeamulet", "显示正在戴着的护身符",
               dopramulet, IFBURIED | GENERALCMD | CMD_M_PREFIX, NULL },
@@ -2001,7 +2004,9 @@ struct ext_func_tab extcmdlist[] = {
               wiz_smell, IFBURIED | AUTOCOMPLETE | WIZMODECMD, NULL },
     { '\0',   "wiztelekinesis", "心灵感应",
               wiz_telekinesis, IFBURIED | AUTOCOMPLETE | WIZMODECMD, NULL },
-    { '\0',   "wizwhere", "显示特殊关卡的位置",
+    { '\0',   "wizthrowranges", "计算投掷范围", wiz_throwranges,
+              IFBURIED | AUTOCOMPLETE | WIZMODECMD, NULL },
+    { '\0', "wizwhere", "显示特殊关卡的位置",
               wiz_where, IFBURIED | AUTOCOMPLETE | WIZMODECMD, NULL },
     { C('w'), "wizwish", "许愿",
               wiz_wish, IFBURIED | CMD_M_PREFIX | WIZMODECMD, NULL },
@@ -2361,6 +2366,7 @@ handler_rebind_keys_add(boolean keyfirst)
     destroy_nhwindow(win);
     if (npick > 0) {
         struct Cmd_bind *prevcmd;
+        const struct ext_func_tab *prevec;
 
         i = picks->item.a_int;
         free((genericptr_t) picks);
@@ -2396,13 +2402,15 @@ handler_rebind_keys_add(boolean keyfirst)
         }
 
         prevcmd = cmdbind_get(key);
+        /* binding "nothing" frees prevcmd, so note its command first */
+        prevec = prevcmd ? prevcmd->cmd : (const struct ext_func_tab *) 0;
 
         if (bind_key(key, cmdstr, TRUE)) {
-            if (prevcmd && prevcmd->cmd != ec) {
+            if (prevec && prevec != ec) {
                 pline("已将按键'%s'从\"%s\"更改为\"%s\".",
-                      key2txt(key, buf2), prevcmd->cmd->ef_txt, cmdstr);
-            } else if (!prevcmd) {
-                pline("已将键'%s'绑定到\"%s\".",
+                      key2txt(key, buf2), prevec->ef_txt, cmdstr);
+            } else if (!prevec) {
+                pline("已将按键'%s'绑定到\"%s\".",
                       key2txt(key, buf2), cmdstr);
             }
         } else {
@@ -3972,7 +3980,8 @@ getdir(const char *s)
     if (cmdq) {
         if (cmdq->typ == CMDQ_DIR) {
             if (!cmdq->dirz) {
-                dirsym = gc.Cmd.dirchars[xytodir(cmdq->dirx, cmdq->diry)];
+                dirsym = gc.Cmd.dirchars[xytodir(sgn(cmdq->dirx),
+                                                 sgn(cmdq->diry))];
             } else {
                 dirsym = gc.Cmd.dirchars[(cmdq->dirz > 0) ? DIR_DOWN
                                                           : DIR_UP];
@@ -4355,21 +4364,20 @@ dotherecmdmenu(void)
     coordxy x = gc.clicklook_cc.x;
     coordxy y = gc.clicklook_cc.y;
 
-    iflags.getdir_click = CLICK_1 | CLICK_2; /* allow 'far' click */
-
-    if (isok(x, y)) {
+    if (isok(x, y) && iflags.getdir_click) {
         if (x == u.ux && y == u.uy)
             ch = here_cmd_menu();
         else
             ch = there_cmd_menu(x, y, iflags.getdir_click);
-        gc.clicklook_cc.x = gc.clicklook_cc.y = -1;
         iflags.getdir_click = 0;
         return (ch && ch != '\033') ? ECMD_TIME : ECMD_OK;
     }
 
+    iflags.getdir_click = CLICK_1 | CLICK_2; /* allow 'far' click in getdir */
     dir = getdir((const char *) 0);
     click = iflags.getdir_click;
     iflags.getdir_click = 0;
+    gc.clicklook_cc.x = gc.clicklook_cc.y = -1;
 
     if (!dir || !isok(u.ux + u.dx, u.uy + u.dy))
         return ECMD_CANCEL;
@@ -4544,7 +4552,7 @@ staticfn int
 there_cmd_menu_next2u(
     winid win,
     coordxy x, coordxy y,
-    int mod,
+    int mod UNUSED,
     int *act)
 {
     int K = 0;
@@ -4577,7 +4585,7 @@ there_cmd_menu_next2u(
                          "检查门上是否有陷阱"), ++K;
             /* [what about #force?] */
             mcmd_addmenu(win, MCMD_KICK_DOOR, "踢门"), ++K;
-        } else if ((dm & D_ISOPEN) && (mod == CLICK_2)) {
+        } else if ((dm & D_ISOPEN)) {
             mcmd_addmenu(win, MCMD_CLOSE_DOOR, "关门"), ++K;
         }
     }
@@ -4634,25 +4642,42 @@ there_cmd_menu_next2u(
         mcmd_addmenu(win, MCMD_ATTACK_NEXT2U, buf), ++K;
         /* attacking overrides any other automatic action */
         *act = MCMD_ATTACK_NEXT2U;
-    } else {
-        /* "Move %s", direction - handled below */
+    } else if (test_move(u.ux, u.uy, x-u.ux, y-u.uy, TEST_MOVE)) {
+        mcmd_addmenu(win, MCMD_MOVE_DIR, "移动到这里"); ++K;
+        *act = MCMD_MOVE_DIR;
     }
     return K;
 }
 
 staticfn int
-there_cmd_menu_far(winid win, coordxy x, coordxy y, int mod)
+there_cmd_menu_far(winid win,
+                   coordxy x, coordxy y,
+                   int mod UNUSED)
 {
     int K = 0;
 
-    if (mod == CLICK_1) {
-        if (linedup(u.ux, u.uy, x, y, 1)
-            && dist2(u.ux, u.uy, x, y) < 18*18)
-            mcmd_addmenu(win, MCMD_THROW_OBJ, "扔东西"), ++K;
+    if (linedup(u.ux, u.uy, x, y, 1)
+        && dist2(u.ux, u.uy, x, y) < 18*18)
+        mcmd_addmenu(win, MCMD_THROW_OBJ, "扔东西"), ++K;
 
+    if (dist2(u.ux, u.uy, x,y) > 2)
         mcmd_addmenu(win, MCMD_TRAVEL, "旅行到这里"), ++K;
-    }
+
     return K;
+}
+
+/* return TRUE iff at least one of the mouse buttons has
+   the clicklook command bound to it */
+staticfn boolean
+mousebtn_has_lookat(void)
+{
+    int i;
+
+    for (i = 0; i < NUM_MOUSE_BUTTONS; i++)
+        if (gc.Cmd.mousebtn[i] && gc.Cmd.mousebtn[i]->ef_funct == doclicklook)
+            return TRUE;
+
+    return FALSE;
 }
 
 staticfn int
@@ -4667,7 +4692,8 @@ there_cmd_menu_common(
     if (mod == CLICK_1 || mod == CLICK_2) { /* ignore iflags.clicklook here */
         /* for self, only include "look at map symbol" if it isn't the
            ordinary hero symbol (steed, invisible w/o see invisible, ?) */
-        if (!u_at(x, y) || Upolyd || glyph_at(x, y) != hero_glyph)
+        if (!mousebtn_has_lookat()
+            && (!u_at(x, y) || Upolyd || glyph_at(x, y) != hero_glyph))
             mcmd_addmenu(win, MCMD_LOOK_AT, "查看地图上的符号"), ++K;
     }
     return K;
@@ -4943,8 +4969,10 @@ click_to_cmd(coordxy x, coordxy y, int mod)
     gc.clicklook_cc.x = x;
     gc.clicklook_cc.y = y;
 
-    if (gc.Cmd.mousebtn[mod-1])
+    if (gc.Cmd.mousebtn[mod-1]) {
         cmdq_add_ec(CQ_CANNED, gc.Cmd.mousebtn[mod-1]->ef_funct);
+        iflags.getdir_click = mod;
+    }
 }
 
 staticfn int
@@ -5420,6 +5448,7 @@ doclicklook(void)
 
     svc.context.move = FALSE;
     auto_describe(gc.clicklook_cc.x, gc.clicklook_cc.y);
+    gc.clicklook_cc.x = gc.clicklook_cc.y = -1;
 
     return ECMD_OK;
 }

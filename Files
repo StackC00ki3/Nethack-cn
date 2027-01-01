@@ -7,9 +7,9 @@ from or not transferred to your system if you wish.
 
 .:
 (files in top directory)
-.clang-format        Contributing.md      Cross-compiling
-Files                Porting              README
-azure-pipelines.yml
+.clang-format        .editorconfig        Contributing.md
+Cross-compiling      Files                Porting
+README               azure-pipelines.yml
 
 DEVEL:
 (files for people developing changes to NetHack)
@@ -82,6 +82,10 @@ lua.adoc           makedefs.6         makedefs.txt       mn.7
 mn.txt             mnh.7              mnh.txt            nethack.6
 nethack.txt        options.txt        recover.6          recover.txt
 sound.txt          tmac.n             tmac.nh            window.txt
+
+doc/HYPHEN:
+(files for all versions)
+dlb.6    tmac.hy  tmac.nh  xx.pdf
 
 include:
 (files for X versions)
@@ -293,26 +297,31 @@ date.c      dbridge.c   decl.c      detect.c    dig.c       display.c
 dlb.c       do.c        do_name.c   do_wear.c   dog.c       dogmove.c
 dokick.c    dothrow.c   drawing.c   dungeon.c   earlyarg.c  eat.c
 end.c       engrave.c   exper.c     explode.c   extralev.c  files.c
-fountain.c  getpos.c    glyphs.c    hack.c      hacklib.c   iactions.c
-insight.c   invent.c    isaac64.c   light.c     lock.c      mail.c
-makemon.c   mcastu.c    mdlib.c     mhitm.c     mhitu.c     minion.c
-mklev.c     mkmap.c     mkmaze.c    mkobj.c     mkroom.c    mon.c
-mondata.c   monmove.c   monst.c     mplayer.c   mthrowu.c   muse.c
-music.c     nhlobj.c    nhlsel.c    nhlua.c     nhmd4.c     o_init.c
-objects.c   objnam.c    options.c   pager.c     pickup.c    pline.c
-polyself.c  potion.c    pray.c      priest.c    quest.c     questpgr.c
-read.c      rect.c      region.c    report.c    restore.c   revision.c
-rip.c       rnd.c       role.c      rumors.c    save.c      selvar.c
-sfbase.c    sfstruct.c  shk.c       shknam.c    sit.c       sounds.c
-sp_lev.c    spell.c     stairs.c    steal.c     steed.c     strutil.c
-symbols.c   sys.c       teleport.c  timeout.c   topten.c    track.c
-trap.c      u_init.c    uhitm.c     utf8map.c   vault.c     version.c
-vision.c    weapon.c    were.c      wield.c     windows.c   wizard.c
-wizcmds.c   worm.c      worn.c      write.c     zap.c
+fountain.c  getpos.c    glyphs.c    hack.c      hacklib.c   hackperm.c
+iactions.c  insight.c   invent.c    isaac64.c   light.c     lock.c
+mail.c      makemon.c   mcastu.c    mdlib.c     mhitm.c     mhitu.c
+minion.c    mklev.c     mkmap.c     mkmaze.c    mkobj.c     mkroom.c
+mon.c       mondata.c   monmove.c   monst.c     mplayer.c   mthrowu.c
+muse.c      music.c     nhlobj.c    nhlsel.c    nhlua.c     nhmd4.c
+o_init.c    objects.c   objnam.c    options.c   pager.c     pickup.c
+pline.c     polyself.c  potion.c    pray.c      priest.c    quest.c
+questpgr.c  read.c      rect.c      region.c    report.c    restore.c
+revision.c  rip.c       rnd.c       role.c      rumors.c    save.c
+selvar.c    sfbase.c    sfstruct.c  shk.c       shknam.c    sit.c
+sounds.c    sp_lev.c    spell.c     stairs.c    steal.c     steed.c
+strutil.c   symbols.c   sys.c       teleport.c  timeout.c   topten.c
+track.c     trap.c      u_init.c    uhitm.c     utf8map.c   vault.c
+version.c   vision.c    weapon.c    were.c      wield.c     windows.c
+wizard.c    wizcmds.c   worm.c      worn.c      write.c     zap.c
 
 submodules:
 (files in top directory)
 pdcurses     pdcursesmod
+
+sys/3ds:
+(files for Nintendo 3DS version)
+README.3ds        README.md         cia.rsf           defaults.nh
+icon.png          nh3ds.c           nh3dslib.c        toolchain.sha256
 
 sys/amiga:
 (files for Amiga versions)
@@ -343,12 +352,10 @@ README.md  libtest.c  run.sh
 
 sys/mac68k:
 (files for 68K Macintosh versions)
-BUILD.md            Files.r             Install.mw
-MacHelp             NHDeflts            NHrsrc.hqx
-NHsound.hqx         README              ReadMe.txt
-carbon.plist        dprintf.c           macalloc.c
-maccompat.h         maccurs.c           macerrs.c
-macfile.c           machelp.hqx         macmain.c
+BUILD.md            MacHelp             NHDeflts
+NHrsrc.hqx          ReadMe.txt          dprintf.c
+macalloc.c          maccompat.h         maccurs.c
+macerrs.c           macfile.c           macmain.c
 macmap.c            macmap.h            macmenu.c
 macprefs.c          macstat.c           mactile.c
 mactile.h           mactopl.c           mactty.c
@@ -360,9 +367,9 @@ nhtitle.r           nhvers.r            scsidriver.bin
 
 sys/mac68k/tools:
 (files for 68K Macintosh versions)
-decode_hqx.py          dump_rsrc.py           encode_hqx.py
-make_info.py           make_scsi_image2.py    retro68_elf2mac.patch
-rsrc_to_rez.py         strip_rsrc.py          wav2snd.py
+decode_hqx.py        dump_rsrc.py         encode_hqx.py
+make_info.py         make_scsi_image2.py  rsrc_to_rez.py
+strip_rsrc.py        wav2snd.py
 
 sys/msdos:
 (files for MSDOS version)
@@ -470,9 +477,10 @@ Makefile.nmake      build-msys2.txt     build-nmake.txt
 build-vs.txt        console.rc          consoletty.c
 fetch.cmd           fetch.sh            guitty.c
 nethack.def         nethackrc.template  nhico.uu
-nhsetup.bat         porthelp            sysconf.template
-win10.c             win10.h             win32api.h
-windmain.c          windsys.c           winos.h
+nhsetup.bat         porthelp            sysconf
+sysconf-addons.txt  win10.c             win10.h
+win32api.h          windmain.c          windsys.c
+winos.h
 
 sys/windows/vs:
 (files for Visual Studio Community builds)

@@ -1,4 +1,4 @@
-﻿/* NetHack 5.0	monsters.h	$NHDT-Date: 1781973083 2026/06/20 16:31:23 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.134 $ */
+﻿/* $NHDT-Header: NetHack 5.0 monsters.h 2026/06/20_22:26:43 NetHack-5.0:1.136 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Michael Allison, 2006. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -9,7 +9,7 @@
 
 #elif defined(DUMP_ENUMS)
 #define MON(enam, nam, sym, lvl, gen, atk, siz, mr1, mr2, flg1, flg2, flg3, d, \
-            col, bn) { PM_##bn, #bn}
+            col, bn) { PM_##bn, #bn, 0}
 
 #elif !defined(MON)
 #error Non-productive inclusion of monsters.h

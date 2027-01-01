@@ -1,4 +1,4 @@
-/* NetHack 5.0  date.c  $NHDT-Date: 1781973043 2026/06/20 16:30:43 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.12 $ */
+/* $NHDT-Header: NetHack 5.0 date.c 2026/06/20_22:26:43 NetHack-5.0:1.14 $ */
 /* Copyright (c) Michael Allison, 2021.                           */
 /* NetHack may be freely redistributed.  See license for details. */
 
@@ -18,6 +18,14 @@ extern unsigned long md_ignored_features(void);
 extern char *mdlib_version_string(char *, const char *);
 extern char *version_id_string(char *, size_t, const char *);
 extern char *bannerc_string(char *, size_t, const char *);
+
+#ifndef NETHACK_GIT_SHA
+#if defined(HAS_INCLUDE)
+#if __has_include("nhgitsha.h")
+#include "nhgitsha.h"
+#endif  /* __has_include */
+#endif  /* HAS_INCLUDE */
+#endif  /* !NETHACK_GIT_SHA */
 
 /* nomakedefs_populated: flag for whether 'nomakedefs' should be freed */
 static int nomakedefs_populated = 0;

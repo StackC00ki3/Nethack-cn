@@ -1,4 +1,4 @@
-/* NetHack 5.0	wingem.c	$NHDT-Date: 1450453304 2015/12/18 15:41:44 $  $NHDT-Branch: NetHack-3.6.0 $:$NHDT-Revision: 1.26 $ */
+/* $NHDT-Header: NetHack 5.0 wingem.c 2026/09/30_14:47:34 NetHack-5.0:1.54 $ */
 /* Copyright (c) Christian Bressler, 1999 */
 /* NetHack may be freely redistributed.  See license for details. */
 
@@ -181,7 +181,6 @@ Gem_init_nhwindows(int *argcp, char **argv)
     CO = 80;
     LI = 25;
 
-    add_menu_cmd_alias(' ', MENU_NEXT_PAGE);
     mar_set_no_glyph(NO_GLYPH);
 }
 

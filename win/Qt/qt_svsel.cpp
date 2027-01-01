@@ -1,3 +1,4 @@
+// $NHDT-Header: NetHack 5.0 qt_svsel.cpp 2026/04/26_16:42:38 NetHack-5.0:1.17 $
 // Copyright (c) Warwick Allison, 1999.
 // Qt4 conversion copyright (c) Ray Chason, 2012-2014.
 // NetHack may be freely redistributed.  See license for details.
@@ -41,7 +42,7 @@ extern "C" {
 #include "qt_pre.h"
 #include <QtGui/QtGui>
 #if QT_VERSION >= 0x050000
-#include <QtWidgets/QtWidgets>
+# include <QtWidgets/QtWidgets>
 #endif
 #include "qt_post.h"
 #include "qt_svsel.h"
@@ -55,14 +56,15 @@ namespace nethack_qt_ {
 // file to load if user has at least one saved game and either hasn't supplied
 // any character name or has supplied one which doesn't have a save file
 //
-NetHackQtSavedGameSelector::NetHackQtSavedGameSelector(const char** saved) :
-    QDialog(NetHackQtBind::mainWidget())
+NetHackQtSavedGameSelector::NetHackQtSavedGameSelector(const char **saved)
+    : QDialog(NetHackQtBind::mainWidget())
 {
     QVBoxLayout *vbl = new QVBoxLayout(this);
-    QHBoxLayout* hb;
+    QHBoxLayout *hb;
 
     char cvers[BUFSZ];
-    QString qvers = QString("NetHack ") + QString(version_string(cvers, sizeof cvers));
+    QString qvers =
+        QString("NetHack ") + QString(version_string(cvers, sizeof cvers));
     QLabel *vers = new QLabel(qvers, this);
     vers->setAlignment(Qt::AlignCenter);
     vbl->addWidget(vers);
@@ -109,11 +111,12 @@ QLayout: Attempting to add QLayout "" to QDialog "", which already has a layout
     vbl->addWidget(box);
 }
 
-int NetHackQtSavedGameSelector::choose()
+int
+NetHackQtSavedGameSelector::choose()
 {
-#if defined(QWS) // probably safe with Qt 3, too (where show!=exec in QDialog).
-    if ( qt_compact_mode )
-	showMaximized();
+#if defined(QWS) // (where show!=exec in QDialog).
+    if (qt_compact_mode)
+        showMaximized();
 #endif
     return exec() - 2;
 }

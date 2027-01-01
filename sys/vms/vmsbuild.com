@@ -1,8 +1,9 @@
-$ ! vms/vmsbuild.com -- compile and link NetHack 5.0.*			[pr]
-$	version_number = "5.0.1"
-$ ! $NHDT-Date: 1687541093 2023/06/23 17:24:53 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.39 $
+$ ! $NHDT-Header: NetHack 5.0 vmsbuild.com 2026/09/25_13:07:53 NetHack-5.0:1.51 $
 $ ! Copyright (c) 2018 by Robert Patrick Rankin
 $ ! NetHack may be freely redistributed.  See license for details.
+$ !
+$ ! vms/vmsbuild.com -- compile and link NetHack 5.0.*			[pr]
+$	version_number = "5.0.1"
 $ !
 $ ! usage:
 $ !   $ set default [.src]	!or [-.-.src] if starting from [.sys.vms]
@@ -421,12 +422,12 @@ $ gosub compile_list
 $ c_list = interface !ttysrc or cursessrc or both
 $ gosub compile_list
 $ c_list = "allmain,apply,artifact,attrib,ball,bones,botl,calendar,cmd" -
-	+ ",coloratt,dbridge,dothrow,drawing,detect,dig,display,do,do_name" -
+	+ ",cfgfiles,coloratt,dbridge,dothrow,drawing,detect,dig,display,do,do_name" -
 	+ ",do_wear,dog,dogmove,dokick,dungeon,eat,end,engrave,exper,explode" -
 	+ ",extralev,files,fountain,getpos,glyphs"
 $ gosub compile_list
-$ c_list = "hack,hacklib,iactions,insight,invent,light,lock,mail,makemon" -
-	+ ",mcastu,mdlib,mhitm,mhitu,minion,mklev,mkmap,mkmaze" -
+$ c_list = "hack,hacklib,hackperm,iactions,insight,invent,light,lock,mail" -
+	+ ",makemon,mcastu,mdlib,mhitm,mhitu,minion,mklev,mkmap,mkmaze" -
 	+ ",mkobj,mkroom,mon,mondata,monmove,mplayer,mthrowu,muse" -
 	+ ",music"
 $ gosub compile_list

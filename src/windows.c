@@ -1,9 +1,12 @@
-/* NetHack 5.0	windows.c	$NHDT-Date: 1781973074 2026/06/20 16:31:14 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.147 $ */
+/* $NHDT-Header: NetHack 5.0 windows.c 2026/09/30_14:47:34 NetHack-5.0:1.153 $ */
 /* Copyright (c) D. Cohrs, 1993. */
 /* NetHack may be freely redistributed.  See license for details. */
 
 #include "hack.h"
 #include "dlb.h"
+#ifdef DUMPLOG
+#include <errno.h>
+#endif
 #ifdef TTY_GRAPHICS
 #include "wintty.h"
 #endif
@@ -1256,7 +1259,21 @@ dump_open_log(time_t now)
 #else
     fname = dump_fmtstr(DUMPLOG_FILE, buf, TRUE);
 #endif
-    dumplog_file = fopen(fname, "w");
+    /* must be fcreate_userfile because it is semi-common to write the dumplog
+       to /tmp, and in that case, if not for the _userfile, a user could place
+       a symlink at the location the dumplog is about to be written to in
+       order to trick NetHack into overwriting arbitrary files with a
+       dumplog; or if opened with "w", trick it into overwriting one of the
+       current player's files */
+    dumplog_file = fcreate_userfile(fname);
+    if (!dumplog_file) {
+        char reason[BUFSZ + QBUFSZ];
+
+        /* only the administrator can do anything about this */
+        Snprintf(reason, sizeof reason, "can't create \"%s\": %s", fname,
+                 strerror(errno));
+        paniclog("dumplog", reason);
+    }
     dumplog_windowprocs_backup = windowprocs;
 
 #else /*!DUMPLOG*/
@@ -1400,8 +1417,13 @@ has_color(int color)
     return (iflags.use_color && windowprocs.name
             && (windowprocs.wincap & WC_COLOR) && windowprocs.has_color[color]
 #ifdef TTY_GRAPHICS
-#if defined(TERMLIB) && !defined(NO_TERMS)
+#if defined(TERMLIB)
+#if !defined(NO_TERMS) || defined(WIN32CON)
+#if defined(WIN32CON)
+             && !gn.no_terms
+#endif
              && (hilites[color] != 0)
+#endif
 #endif
 #endif
     );
@@ -1458,6 +1480,10 @@ decode_glyph(const char *str, int *glyph_ptr)
             } else
                 break;
         }
+        /* the glyph comes from player text and indexes glyphmap[]; reject
+           an out-of-range value so the caller renders literal text */
+        if (*glyph_ptr < 0 || *glyph_ptr >= MAX_GLYPH)
+            return 0;
         return retval;
     }
     return 0;
@@ -1724,14 +1750,14 @@ choose_classes_menu(const char *prompt,
            de-selected in order to select anything else */
         add_menu(win, &nul_glyphinfo, &any, 'A', 0,
                  ATR_NONE, clr, buf, MENU_ITEMFLAGS_SKIPINVERT);
-        if (!strcmp(prompt, "Autopickup what?")) {
+        if (!strcmp(prompt, "自动拾取什么?")) {
             add_menu_str(win,
-                   "Note: when no choices are selected, \"all\" is implied.");
+                   "注意: 如果没有选择, 实际上会执行\"所有\".");
             /* for 'O', "toggle" should be intuitive; for 'm O', it would
                probably be better to say "Set 'autopickup' to true|false" */
             add_menu_str(win, flags.pickup
-                        ? "Toggle off 'autopickup' to not pick up anything."
-           : "Toggle on 'autopickup' to automatically pick these things up.");
+                        ? "如果不想自动捡起所有物品, 请关掉'autopickup'."
+           : "如果想自动捡起所有物品, 请打开'autopickup'.");
         }
     }
     end_menu(win, prompt);

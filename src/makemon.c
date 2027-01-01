@@ -1,4 +1,4 @@
-/* NetHack 5.0	makemon.c	$NHDT-Date: 1781973053 2026/06/20 16:30:53 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.277 $ */
+/* $NHDT-Header: NetHack 5.0 makemon.c 2026/06/26_16:30:36 NetHack-5.0:1.282 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Robert Patrick Rankin, 2012. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -999,7 +999,7 @@ monhp_per_lvl(struct monst *mon)
         /* adult dragons; newmonhp() uses In_endgame(&u.uz) ? 8 : 4 + rnd(4)
          */
         hp = 4 + rn2(5); /* 4..8 */
-    } else if (!mon->m_lev) {
+    } else if (mon == &gy.youmonst ? !ptr->mlevel : !mon->m_lev) {
         /* level 0 monsters use 1d4 instead of Nd8 */
         hp = rnd(4);
     }
@@ -1612,11 +1612,14 @@ align_shift(struct permonst *ptr)
 {
     static NEARDATA long oldmoves = 0L; /* != 1, starting value of moves */
     static NEARDATA s_level *lev;
+    static d_level old_uz = {0, 0};
     int alshift;
 
-    if (oldmoves != svm.moves) {
+    if (oldmoves != svm.moves
+        || u.uz.dnum != old_uz.dnum || u.uz.dlevel != old_uz.dlevel) {
         lev = Is_special(&u.uz);
         oldmoves = svm.moves;
+        old_uz = u.uz;
     }
     switch ((lev) ? lev->flags.align : svd.dungeons[u.uz.dnum].flags.align) {
     default: /* just in case */

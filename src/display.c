@@ -1,4 +1,4 @@
-/* NetHack 5.0	display.c	$NHDT-Date: 1781973045 2026/06/20 16:30:45 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.270 $ */
+/* $NHDT-Header: NetHack 5.0 display.c 2026/06/20_22:26:43 NetHack-5.0:1.272 $ */
 /* Copyright (c) Dean Luick, with acknowledgements to Kevin Darcy */
 /* and Dave Cohrs, 1990.                                          */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -2642,15 +2642,24 @@ map_glyphinfo(
     glyph_info *glyphinfo)
 {
     int offset;
-    boolean is_you = (u_at(x, y)
-                      /* verify hero or steed (not something underneath
-                         when hero is invisible without see invisible,
-                         or a temporary display effect like an explosion);
-                         this is only approximate, because hero might be
-                         mimicking an object (after eating mimic corpse or
-                         if polyd into mimic) or furniture (only if polyd) */
-                      && glyph_is_monster(glyph));
-    const glyph_map *gmap = &glyphmap[glyph];
+    boolean is_you;
+    const glyph_map *gmap;
+
+    /* glyph indexes glyphmap[]; map an out-of-range value (e.g. a forged \G
+       escape that reached a decoder) to a valid glyph rather than reading
+       past the array. */
+    if (glyph < 0 || glyph >= MAX_GLYPH)
+        glyph = GLYPH_UNEXPLORED;
+
+    is_you = (u_at(x, y)
+              /* verify hero or steed (not something underneath
+                 when hero is invisible without see invisible,
+                 or a temporary display effect like an explosion);
+                 this is only approximate, because hero might be
+                 mimicking an object (after eating mimic corpse or
+                 if polyd into mimic) or furniture (only if polyd) */
+              && glyph_is_monster(glyph));
+    gmap = &glyphmap[glyph];
 
     glyphinfo->gm = *gmap; /* glyphflags, sym.symidx, sym.color, tileidx */
     /*

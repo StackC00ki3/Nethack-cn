@@ -1,4 +1,4 @@
-/* NetHack 5.0	pline.c	$NHDT-Date: 1781973061 2026/06/20 16:31:01 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.150 $ */
+/* $NHDT-Header: NetHack 5.0 pline.c 2026/06/20_22:26:43 NetHack-5.0:1.152 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Robert Patrick Rankin, 2018. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -221,6 +221,13 @@ vpline(const char *line, va_list the_args)
         pbuf[BUFSZ - 1 - 2] = line[ln - 2];
         pbuf[BUFSZ - 1 - 1] = line[ln - 1];
         pbuf[BUFSZ - 1] = '\0';
+        line = pbuf;
+    } else if (line != pbuf) {
+        /* 'line' might be gy.you_buf (from You(), pline_The(), &c), which
+           a nested message would overwrite; vision_recalc() below can
+           issue one (notice_all_mons() for the 'spot_monsters' option),
+           so work from a private copy; ln <= BUFSZ - 1 here */
+        Snprintf(pbuf, sizeof pbuf, "%s", line);
         line = pbuf;
     }
     msgtyp = MSGTYP_NORMAL;
@@ -654,12 +661,12 @@ execplinehandler(const char *line)
         args[0] = sysopt.msghandler;
         args[1] = line;
         args[2] = NULL;
-        (void) setgid(getgid());
-        (void) setuid(getuid());
-        (void) execv(args[0], (char *const *) args);
+        if (nh_surrender_privs())
+            (void) execv(args[0], (char *const *) args);
+
         perror((char *) 0);
         (void) fprintf(stderr, "Exec to message handler %s failed.\n", sysopt.msghandler);
-        nh_terminate(EXIT_FAILURE);
+        _exit(EXIT_FAILURE); /* forked child */
     } else if (f > 0) {
         int status;
 

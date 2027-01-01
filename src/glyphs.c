@@ -1,4 +1,4 @@
-/* NetHack 5.0	glyphs.c	TODO: add NHDT branch/date/revision tags */
+/* $NHDT-Header: NetHack 5.0 glyphs.c 2026/09/30_14:47:34 NetHack-5.0:1.77 $ */
 /* Copyright (c) Michael Allison, 2021. */
 /* NetHack may be freely redistributed.  See license for details. */
 
@@ -286,7 +286,7 @@ compose_glyph_name(int glyph, char *buf, size_t bufsz)
         else if ((i >= SCR_ENCHANT_ARMOR) && (i <= SCR_STINKING_CLOUD))
             buf2 = "scroll of ";
         else if ((i >= POT_GAIN_ABILITY) && (i <= POT_WATER))
-            buf2 = (i == POT_WATER) ? "flask of n" : "potion of ";
+            buf2 = (i == POT_WATER) ? "flask of " : "potion of ";
         else if ((i >= RIN_ADORNMENT) && (i <= RIN_PROTECTION_FROM_SHAPE_CHAN))
             buf2 = "ring of ";
         else if (i == LAND_MINE)
@@ -719,7 +719,7 @@ apply_customizations(
     struct customization_detail *details;
     struct symset_customization *sc;
     boolean at_least_one = FALSE,
-            do_colors = ((docustomize & do_custom_colors) != 0);
+        do_colors = ((docustomize & do_custom_colors) != 0);
 #ifdef ENHANCED_SYMBOLS
     boolean do_symbols = ((docustomize & do_custom_symbols) != 0);
 #endif
@@ -743,7 +743,7 @@ apply_customizations(
                                              details->content.urep.u.utf8str);
                     }
                 }
-#endif
+#endif  /* ENHANCED_SYMBOLS */
                 if (iflags.customcolors && do_colors) {
                     if (sc->custtype == custom_nhcolor) {
                         gmap = &glyphmap[details->content.ccolor.glyphidx];
@@ -1070,11 +1070,19 @@ parse_id(
         return 0;
     }
     if (dump_ids) {
+        if (nomakedefs.git_sha) {
+            Fprintf(fp, "NetHack Git SHA: %s\n\n",
+                       nomakedefs.git_sha);
+        }
+
         /* iterate and dump every named glyph */
         for (glyph = 0; glyph < MAX_GLYPH; ++glyph) {
             if (compose_glyph_name(glyph, buf, sizeof buf))
                 Fprintf(fp, "(%04d) %s\n", glyph, buf);
         }
+#if defined(WIN32) && !defined(WIN32CON)
+        wait_synch();
+#endif
         return 1;
     }
     if (is_S) {

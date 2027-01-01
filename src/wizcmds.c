@@ -1,4 +1,4 @@
-/* NetHack 5.0	wizcmds.c	$NHDT-Date: 1781973074 2026/06/20 16:31:14 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.36 $ */
+/* $NHDT-Header: NetHack 5.0 wizcmds.c 2026/06/20_16:31:14 NetHack-5.0:1.41 $ */
 /*-Copyright (c) Robert Patrick Rankin, 2024. */
 /* NetHack may be freely redistributed.  See license for details. */
 
@@ -239,6 +239,76 @@ wiz_detect(void)
 
 RESTORE_WARNING_FORMAT_NONLITERAL
 
+
+int
+wiz_throwranges(void)
+{
+    winid win;
+    int i;
+    struct obj o, *obj = &o;
+    int range, urange;
+    char buf[BUFSZ], buf2[BUFSZ];
+    const char *marker = (Is_airlevel(&u.uz) || Levitation) ? "^" : " ";
+
+    win = create_nhwindow(NHW_TEXT);
+    Sprintf(buf, "throw/hurtle range calculations:");
+    putstr(win, 0, buf);
+    Snprintf(buf2, sizeof buf2, "%-35s %-4s %-1s %-10s %-7s %-6s  %-5s",
+             "name", "owt", marker,
+             "wielded", "t-units", "urange", "range");
+    putstr(win, 0, buf2);
+    putstr(win, 0, "");
+    for (i = 1; i < SIZE(objects); ++i) {
+        o = cg.zeroobj;
+        o.otyp = i;
+        o.quan = 1L;
+        o.owt = weight(obj);
+        o.oclass = objects[i].oc_class;
+        if (i == SLIME_MOLD)
+            continue;
+        if (obj->oclass == ILLOBJ_CLASS)
+            continue;
+        {
+            int throw_units;
+            long wep_mask = 0L;
+            const struct throw_and_return_weapon *arw =
+                autoreturn_weapon(obj);
+            enum toss_types toss_type =
+                (!is_ammo(obj)                    ? hand_tossed_obj
+                 : (ammo_and_launcher(obj, uwep)) ? launcher_fired_ammo
+                                                  : hand_tossed_ammo);
+            boolean tethered_weapon =
+                (arw && arw->tethered && (wep_mask & W_WEP) != 0);
+
+            throw_units = calc_othrow_ranges(obj, toss_type, arw,
+                                             tethered_weapon,
+                                             &range, &urange);
+            Snprintf(
+                buf2, sizeof buf2, "%-35s %4d %-1s %-10s %4d  %4d   %4d %-15s",
+                xname(obj), obj->owt,
+                marker,
+                (toss_type == launcher_fired_ammo && uwep)
+                    ? simpleonames(uwep)
+                    : "",
+                throw_units, urange, range,
+                ((range > throw_units) && (obj->otyp == BOULDER))
+                    ? " ok (boulder special case)"
+                : ((range < throw_units - 1) && (obj->owt >= 100))
+                    ? " ok (heavy)"
+                : ((range < throw_units - 1) && (obj->owt >= 60))
+                    ? " ok (medium-heavy)"
+                : ((range < throw_units - 1) && (obj->owt >= 20))
+                    ? " ok (slightly-heavy)"
+                : ((range < throw_units - 1) && (urange - range) > 1) ? " <-"
+                                                                      : "");
+            putstr(win, 0, buf2);
+        }
+    }
+    display_nhwindow(win, TRUE);
+    destroy_nhwindow(win);
+    return ECMD_OK;
+}
+
 /* the #wizkill command - pick targets and reduce them to 0HP;
    by default, the hero is credited/blamed; use 'm' prefix to avoid that */
 int
@@ -361,12 +431,23 @@ wiz_load_lua(void)
         nhl_sandbox_info sbi = {NHL_SB_SAFE | NHL_SB_DEBUGGING,
                 16*1024*1024, 0, 16*1024*1024};
 
+        size_t blen;
+
         buf[0] = '\0';
         getlin("加载哪个lua文件?", buf);
         if (buf[0] == '\033' || buf[0] == '\0')
             return ECMD_CANCEL;
-        if (!strchr(buf, '.'))
-            strcat(buf, ".lua");
+        /* require a .lua suffix: a dot anywhere is not enough (it let
+           "foo.txt" or a path fragment through), and appending must not
+           overflow buf */
+        blen = strlen(buf);
+        if (blen < 4 || strcmp(buf + blen - 4, ".lua") != 0) {
+            if (blen + 4 >= sizeof buf) {
+                pline("That file name is too long.");
+                return ECMD_CANCEL;
+            }
+            Strcat(buf, ".lua");
+        }
         (void) load_lua(buf, &sbi);
     } else
         pline(unavailcmd, ecname_from_fn(wiz_load_lua));
@@ -379,13 +460,21 @@ wiz_load_splua(void)
 {
     if (wizard) {
         char buf[BUFSZ];
+        size_t blen;
 
         buf[0] = '\0';
         getlin("加载哪个关卡lua文件?", buf);
         if (buf[0] == '\033' || buf[0] == '\0')
             return ECMD_CANCEL;
-        if (!strchr(buf, '.'))
-            strcat(buf, ".lua");
+        /* require a .lua suffix; appending must not overflow buf */
+        blen = strlen(buf);
+        if (blen < 4 || strcmp(buf + blen - 4, ".lua") != 0) {
+            if (blen + 4 >= sizeof buf) {
+                pline("That file name is too long.");
+                return ECMD_CANCEL;
+            }
+            Strcat(buf, ".lua");
+        }
 
         lspo_reset_level(NULL);
         (void) load_special(buf);

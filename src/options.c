@@ -1,4 +1,4 @@
-/* NetHack 5.0	options.c	$NHDT-Date: 1778886716 2026/05/15 15:11:56 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.782 $ */
+/* $NHDT-Header: NetHack 5.0 options.c 2026/09/30_14:47:34 NetHack-5.0:1.799 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Michael Allison, 2008. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -324,29 +324,39 @@ static const struct objsymopt objsymvals[] = {
  */
 typedef struct {
     const char *name;
-    char cmd;
+    int cmd;
     const char *desc;
+    char key;
 } menu_cmd_t;
 
-static const menu_cmd_t default_menu_cmd_info[] = {
-    { "menu_next_page", MENU_NEXT_PAGE, "转到下一页" },
-    { "menu_previous_page", MENU_PREVIOUS_PAGE, "转到上一页" },
-    { "menu_first_page", MENU_FIRST_PAGE, "转到第一页" },
-    { "menu_last_page", MENU_LAST_PAGE, "转到最后一页" },
-    { "menu_select_all", MENU_SELECT_ALL, "选中整个菜单中的所有项目" },
-    { "menu_invert_all", MENU_INVERT_ALL, "反选所有项目" },
-    { "menu_deselect_all", MENU_UNSELECT_ALL,
-      "取消选中整个菜单中的所有项目" },
-    { "menu_select_page", MENU_SELECT_PAGE, "选中当前页面上的所有项目" },
-    { "menu_invert_page", MENU_INVERT_PAGE, "反转当前页面的选中状态" },
-    { "menu_deselect_page", MENU_UNSELECT_PAGE,
-      "取消选中当前页面上的所有项目" },
-    { "menu_search", MENU_SEARCH, "搜索并反选匹配的项目" },
-    { "menu_shift_right", MENU_SHIFT_RIGHT,
-      "将当前页面向右平移(仅限永久倒置模式)" },
-    { "menu_shift_left", MENU_SHIFT_LEFT,
-      "将当前页面向左平移(仅限永久倒置模式)" },
-    { (char *) 0, '\0', (char *) 0 }
+static const menu_cmd_t default_menu_cmd_info[NUM_MENUCMDS] = {
+    { (char *) 0, '\0', (char *) 0, '\0' },
+    { "menu_next_page",     MENUCMD_NEXT_PAGE,
+      "转到下一页", DEF_MENUCH_NEXT_PAGE },
+    { "menu_previous_page", MENUCMD_PREVIOUS_PAGE,
+      "转到上一页", DEF_MENUCH_PREVIOUS_PAGE },
+    { "menu_first_page",    MENUCMD_FIRST_PAGE,
+      "转到第一页", DEF_MENUCH_FIRST_PAGE },
+    { "menu_last_page",     MENUCMD_LAST_PAGE,
+      "转到最后一页", DEF_MENUCH_LAST_PAGE },
+    { "menu_select_all",    MENUCMD_SELECT_ALL,
+      "选中整个菜单中的所有项目", DEF_MENUCH_SELECT_ALL },
+    { "menu_invert_all",    MENUCMD_INVERT_ALL,
+      "反选所有项目", DEF_MENUCH_INVERT_ALL },
+    { "menu_deselect_all",  MENUCMD_UNSELECT_ALL,
+      "取消选中整个菜单中的所有项目", DEF_MENUCH_UNSELECT_ALL },
+    { "menu_select_page",   MENUCMD_SELECT_PAGE,
+      "选中当前页面上的所有项目", DEF_MENUCH_SELECT_PAGE },
+    { "menu_invert_page",   MENUCMD_INVERT_PAGE,
+      "反转当前页面的选中状态", DEF_MENUCH_INVERT_PAGE },
+    { "menu_deselect_page", MENUCMD_UNSELECT_PAGE,
+      "取消选中当前页面上的所有项目", DEF_MENUCH_UNSELECT_PAGE },
+    { "menu_search",        MENUCMD_SEARCH,
+      "搜索并反选匹配的项目", DEF_MENUCH_SEARCH },
+    { "menu_shift_right",   MENUCMD_SHIFT_RIGHT,
+      "将当前页面向右平移(仅限永久倒置模式)", DEF_MENUCH_SHIFT_RIGHT },
+    { "menu_shift_left",    MENUCMD_SHIFT_LEFT,
+      "将当前页面向左平移(仅限永久倒置模式)", DEF_MENUCH_SHIFT_LEFT }
 };
 
 static const char n_currently_set[] = "(已设定%d)";
@@ -435,6 +445,7 @@ staticfn void wc_set_font_name(int, char *);
 staticfn int wc_set_window_colors(char *);
 staticfn boolean illegal_menu_cmd_key(uchar);
 staticfn const char *term_for_boolean(int, boolean *);
+staticfn int symset_core(int, int, int, boolean, char *, char *);
 
 /* ask user if they want a tutorial, except if tutorial boolean option has
    been set in config - either on or off - in which case just obey that
@@ -705,7 +716,7 @@ check_misc_menu_command(char *opts, char *op UNUSED)
     const char *name_to_check;
 
     /* check for menu command mapping */
-    for (i = 0; default_menu_cmd_info[i].name; i++) {
+    for (i = MENUCMD_NONE+1; i < NUM_MENUCMDS; i++) {
         name_to_check = default_menu_cmd_info[i].name;
         if (match_optname(opts, name_to_check, (int) strlen(name_to_check),
                           TRUE))
@@ -3451,50 +3462,12 @@ optfn_race(int optidx, int req, boolean negated, char *opts, char *op)
 }
 
 staticfn int
-optfn_roguesymset(int optidx, int req, boolean negated UNUSED, char *opts,
-                  char *op)
-{
-    if (req == do_init) {
-        return optn_ok;
-    }
-    if (req == do_set) {
-        if (op != empty_optstr) {
-            if (gs.symset[ROGUESET].name)
-                free((genericptr_t) gs.symset[ROGUESET].name),
-                    gs.symset[ROGUESET].name = 0;
-            gs.symset[ROGUESET].name = dupstr(op);
-            if (!read_sym_file(ROGUESET)) {
-                clear_symsetentry(ROGUESET, TRUE);
-                config_error_add(
-                    "Unable to load symbol set \"%s\" from \"%s\"", op,
-                    SYMBOLS);
-                return optn_err;
-            } else {
-                if (!go.opt_initial && Is_rogue_level(&u.uz))
-                    assign_graphics(ROGUESET);
-                go.opt_need_redraw = go.opt_need_glyph_reset = TRUE;
-                go.opt_symset_changed = TRUE;
-            }
-        } else
-            return optn_err;
-        return optn_ok;
-    }
-    if (req == get_val || req == get_cnf_val) {
-        Sprintf(opts, "%s",
-                gs.symset[ROGUESET].name ? gs.symset[ROGUESET].name
-                                         : "default");
-        if (gc.currentgraphics == ROGUESET && gs.symset[ROGUESET].name)
-            Strcat(opts, ", active");
-        return optn_ok;
-    }
-    if (req == do_handler) {
-        return handler_symset(optidx);
-    }
-    return optn_ok;
-}
-
-staticfn int
-optfn_role(int optidx, int req, boolean negated, char *opts, char *op)
+optfn_role(
+    int optidx,
+    int req,
+    boolean negated,
+    char *opts,
+    char *op)
 {
     if (req == do_init) {
         return optn_ok;
@@ -3935,9 +3908,9 @@ optfn_statushilites(int optidx UNUSED, int req, boolean negated, char *opts,
     if (req == get_val) {
 #ifdef STATUS_HILITES
         if (!iflags.hilite_delta)
-            Strcpy(opts, "0 (off: don't highlight status fields)");
+            Strcpy(opts, "0 (关: 不高亮状态栏)");
         else
-            Sprintf(opts, "%ld (on: highlight status for %ld turns)",
+            Sprintf(opts, "%ld (开: 高亮状态栏持续%ld回合)",
                     iflags.hilite_delta, iflags.hilite_delta);
 #else
         Strcpy(opts, "unsupported");
@@ -4051,36 +4024,40 @@ extern const char *const known_handling[];     /* symbols.c */
 extern const char *const known_restrictions[]; /* symbols.c */
 
 staticfn int
-optfn_symset(int optidx, int req, boolean negated UNUSED, char *opts,
-             char *op)
+symset_core(
+    int symsetidx,
+    int optidx, int req, boolean negated UNUSED,
+    char *opts, char *op)
 {
     if (req == do_init) {
         return optn_ok;
     }
     if (req == do_set) {
         if (op != empty_optstr) {
-            if (gs.symset[PRIMARYSET].name)
-                free((genericptr_t) gs.symset[PRIMARYSET].name),
-                    gs.symset[PRIMARYSET].name = 0;
-            gs.symset[PRIMARYSET].name = dupstr(op);
-            if (!read_sym_file(PRIMARYSET)) {
-                clear_symsetentry(PRIMARYSET, TRUE);
+            if (gs.symset[symsetidx].name)
+                free((genericptr_t) gs.symset[symsetidx].name),
+                gs.symset[symsetidx].name = 0;
+            gs.symset[symsetidx].name = dupstr(op);
+            if (!read_sym_file(symsetidx)) {
+                clear_symsetentry(symsetidx, TRUE);
                 config_error_add(
-                    "Unable to load symbol set \"%s\" from \"%s\"", op,
-                    SYMBOLS);
+                    "Unable to load %ssymbol set \"%s\" from \"%s\"",
+                    (symsetidx == ROGUESET) ? "rogue" : "",
+                    op, SYMBOLS);
                 return optn_err;
             } else {
-                if (gs.symset[PRIMARYSET].handling) {
+                if (gs.symset[symsetidx].handling) {
 #ifndef ENHANCED_SYMBOLS
-                    if (gs.symset[PRIMARYSET].handling == H_UTF8) {
+                    if (gs.symset[symsetidx].handling == H_UTF8) {
                         config_error_add(
-                            "Unavailable symset handler \"%s\" for %s",
+                            "Unavailable %ssymset handler \"%s\" for %s",
+                            (symsetidx == ROGUESET) ? "rogue" : "",
                             known_handling[H_UTF8], op);
-                        load_symset("default", PRIMARYSET);
+                        load_symset("default", symsetidx);
                     }
 #endif
                 }
-                switch_symbols(gs.symset[PRIMARYSET].name != (char *) 0);
+                switch_symbols(gs.symset[symsetidx].name != (char *) 0);
                 go.opt_need_redraw = go.opt_need_glyph_reset = TRUE;
                 go.opt_symset_changed = TRUE;
             }
@@ -4090,20 +4067,24 @@ optfn_symset(int optidx, int req, boolean negated UNUSED, char *opts,
     }
     if (req == get_val) {
         Sprintf(opts, "%s",
-                gs.symset[PRIMARYSET].name ? gs.symset[PRIMARYSET].name
-                                           : "default");
-        if (gc.currentgraphics == PRIMARYSET && gs.symset[PRIMARYSET].name)
+                gs.symset[symsetidx].name ? gs.symset[symsetidx].name
+                : "default");
+        if (symsetidx == PRIMARYSET
+            && gc.currentgraphics == PRIMARYSET && gs.symset[PRIMARYSET].name)
             Strcat(opts, ", active");
-        if (gs.symset[PRIMARYSET].handling) {
+        else if (symsetidx == ROGUESET
+                 && gc.currentgraphics == ROGUESET && gs.symset[ROGUESET].name)
+            Strcat(opts, ", active");
+        if (gs.symset[symsetidx].handling) {
             Sprintf(eos(opts), ", handler=%s",
-                    known_handling[gs.symset[PRIMARYSET].handling]);
+                    known_handling[gs.symset[symsetidx].handling]);
         }
         return optn_ok;
     }
     if (req == get_cnf_val) {
         Sprintf(opts, "%s",
-                gs.symset[PRIMARYSET].name ? gs.symset[PRIMARYSET].name
-                                           : "default");
+                gs.symset[symsetidx].name ? gs.symset[symsetidx].name
+                : "default");
         return optn_ok;
     }
     if (req == do_handler) {
@@ -4115,14 +4096,36 @@ optfn_symset(int optidx, int req, boolean negated UNUSED, char *opts,
         if (glyphname_hash_indices_loaded())
             empty_glyphname_hash_indices();
         /* apply_customizations(gc.currentgraphics,
-                        (do_custom_colors | do_custom_symbols)); */
+        (do_custom_colors | do_custom_symbols)); */
         return reslt;
     }
     return optn_ok;
 }
 
 staticfn int
-optfn_term_cols(int optidx, int req, boolean negated, char *opts, char *op)
+optfn_symset(
+    int optidx, int req, boolean negated UNUSED,
+    char *opts, char *op)
+{
+    return symset_core(PRIMARYSET,
+                       optidx, req, negated, opts, op);
+}
+
+/* Despite being out of alphabetical order, this is placed
+ * adjacent to optfn_symset() to help simplify maintenance.*/
+staticfn int
+optfn_roguesymset(
+    int optidx, int req, boolean negated UNUSED,
+    char *opts, char *op)
+{
+    return symset_core(ROGUESET,
+                       optidx, req, negated, opts, op);
+}
+
+staticfn int
+optfn_term_cols(
+    int optidx, int req, boolean negated,
+    char *opts, char *op)
 {
     int retval = optn_ok;
     long ltmp;
@@ -5159,6 +5162,12 @@ optfn_boolean(int optidx, int req, boolean negated, char *opts, char *op)
             give_opt_msg = FALSE;
             break;
 #endif
+#ifdef WIN32CON
+        case opt_windowsterminal:
+            iflags.wt_how =
+                (negated) ? wt_in_config_negated : wt_in_config_not_negated;
+            break;
+#endif
         default:
             break;
         }
@@ -5268,6 +5277,11 @@ optfn_boolean(int optidx, int req, boolean negated, char *opts, char *op)
             break;
         case opt_accessiblemsg:
             a11y.msg_loc.x = a11y.msg_loc.y = 0;
+            break;
+        case opt_wraptext:
+#if defined(CURSES_GRAPHICS)
+            go.opt_need_redraw = TRUE;
+#endif
             break;
         default:
             break;
@@ -7514,7 +7528,7 @@ parsebindings(char *bindings)
         return ret;
 
     /* is it a menu command? */
-    for (i = 0; default_menu_cmd_info[i].name; i++) {
+    for (i = MENUCMD_NONE+1; i < NUM_MENUCMDS; i++) {
         if (!strcmp(default_menu_cmd_info[i].name, bind)) {
             if (illegal_menu_cmd_key(key)) {
                 config_error_add("Bad menu key %s:%s", visctrl(key), bind);
@@ -7931,47 +7945,81 @@ oc_to_str(char *src, char *dest)
  * maps valid C strings.
  */
 void
-add_menu_cmd_alias(char from_ch, char to_ch)
+add_menu_cmd_alias(char from_ch, int to_cmd)
 {
-    if (gn.n_menu_mapped >= MAX_MENU_MAPPED_CMDS) {
-        pline("菜单映射空间不足.");
-    } else {
-        gm.mapped_menu_cmds[gn.n_menu_mapped] = from_ch;
-        gm.mapped_menu_op[gn.n_menu_mapped] = to_ch;
-        gn.n_menu_mapped++;
-        gm.mapped_menu_cmds[gn.n_menu_mapped] = '\0';
-        gm.mapped_menu_op[gn.n_menu_mapped] = '\0';
-    }
+    int i;
+
+    for (i = 0; i < MAX_MENU_MAPPED_CMDS; i++)
+        if (gm.mapped_menu_cmds[i].cmd == MENUCMD_NONE
+            || (int)gm.mapped_menu_cmds[i].cmd == to_cmd) {
+            gm.mapped_menu_cmds[i].cmd = to_cmd;
+            gm.mapped_menu_cmds[i].key = from_ch;
+            return;
+        }
+    impossible("out of menu map space.");
 }
 
+/* return menu command that corresponds to key ch.
+   returns MENUCMD_NONE if no matching key-cmd pair. */
 char
-get_menu_cmd_key(char ch)
+get_menu_cmd_key(int cmd)
 {
-    char *found = strchr(gm.mapped_menu_op, ch);
+    int i;
 
-    if (found) {
-        int idx = (int) (found - gm.mapped_menu_op);
-
-        ch = gm.mapped_menu_cmds[idx];
-    }
-    return ch;
+    for (i = 0; i < MAX_MENU_MAPPED_CMDS; i++)
+        if ((int)gm.mapped_menu_cmds[i].cmd == cmd)
+            return gm.mapped_menu_cmds[i].key;
+    return '\0';
 }
 
-/*
- * Map the given character to its corresponding menu command.  If it
- * doesn't match anything, just return the original.
- */
-char
-map_menu_cmd(char ch)
+/* return MENUCMD_foo bound to key ch,
+   or MENUCMD_NONE if the key is not bound to any menu command */
+int
+get_menu_key_cmd(char ch)
 {
-    char *found = strchr(gm.mapped_menu_cmds, ch);
+    int i;
 
-    if (found) {
-        int idx = (int) (found - gm.mapped_menu_cmds);
+    for (i = 0; i < MAX_MENU_MAPPED_CMDS; i++)
+        if (gm.mapped_menu_cmds[i].key == ch)
+            return gm.mapped_menu_cmds[i].cmd;
+    return MENUCMD_NONE;
 
-        ch = gm.mapped_menu_op[idx];
-    }
-    return ch;
+}
+
+/* get the index of the matching entry */
+int
+get_menu_key_cmd_idx_by_key(char ch)
+{
+    int i;
+
+    for (i = 0; i < MAX_MENU_MAPPED_CMDS; i++)
+        if (gm.mapped_menu_cmds[i].key == ch)
+            return i;
+    return MAX_MENU_MAPPED_CMDS;
+}
+
+/* get the index of the matching cmd entry */
+int
+get_menu_key_cmd_idx_by_cmd(enum menu_keyb_cmds cmd)
+{
+    int i;
+
+    for (i = 0; i < MAX_MENU_MAPPED_CMDS; i++)
+        if (gm.mapped_menu_cmds[i].cmd == cmd)
+            return i;
+    return MAX_MENU_MAPPED_CMDS;
+}
+
+/* initialize the default menu command keys */
+void
+init_default_menu_keys(void)
+{
+    int i;
+
+    for (i = MENUCMD_NONE+1; i < NUM_MENUCMDS; i++)
+        if (default_menu_cmd_info[i].key)
+            add_menu_cmd_alias(default_menu_cmd_info[i].key,
+                               default_menu_cmd_info[i].cmd);
 }
 
 /* get keystrokes that are used for menu scrolling operations which apply;
@@ -7991,9 +8039,12 @@ collect_menu_keys(
         uchar maskindx;
     };
     static const struct menuscrollinfo scroll_keys[] = {
-        { MENU_FIRST_PAGE, 1 }, { MENU_PREVIOUS_PAGE, 1 },
-        { MENU_NEXT_PAGE, 2 },  { MENU_LAST_PAGE, 2 },
-        { MENU_SHIFT_LEFT, 4 }, { MENU_SHIFT_RIGHT, 8 },
+        { MENUCMD_FIRST_PAGE,    1 },
+        { MENUCMD_PREVIOUS_PAGE, 1 },
+        { MENUCMD_NEXT_PAGE,     2 },
+        { MENUCMD_LAST_PAGE,     2 },
+        { MENUCMD_SHIFT_LEFT,    4 },
+        { MENUCMD_SHIFT_RIGHT,   8 },
     };
     int i;
 
@@ -8073,7 +8124,7 @@ fruitadd(char *str, struct fruit *replace_fruit)
         if (found
             || numeric
             /* these checks for applying food attributes to actual items
-               are case sensitive; "glob of foo" is caught by 'found'
+               are case-sensitive; "glob of foo" is caught by 'found'
                if 'foo' is a valid glob; when not valid, allow it as-is */
             || !strncmp(svp.pl_fruit, "cursed ", 7)
             || !strncmp(svp.pl_fruit, "uncursed ", 9)
@@ -8931,15 +8982,16 @@ show_menu_controls(winid win, boolean dolist)
     putstr(win, 0, "菜单控制键:");
     if (dolist) { /* key bindings help: '?i' */
         int i;
-        char ch;
+        int cmd;
 
         fmt = "%-7s %s";
-        for (i = 0; default_menu_cmd_info[i].desc; i++) {
-            ch = default_menu_cmd_info[i].cmd;
-            if ((ch == MENU_SHIFT_RIGHT || ch == MENU_SHIFT_LEFT)
-                && !has_menu_shift)
+        for (i = MENUCMD_NONE+1; i < NUM_MENUCMDS; i++) {
+            cmd = default_menu_cmd_info[i].cmd;
+            if ((cmd == MENUCMD_SHIFT_RIGHT
+                 || cmd == MENUCMD_SHIFT_LEFT) && !has_menu_shift)
                 continue;
-            Sprintf(buf, fmt, visctrl(get_menu_cmd_key(ch)),
+            Sprintf(buf, fmt,
+                    visctrl(get_menu_cmd_key(cmd)),
                     default_menu_cmd_info[i].desc);
             putstr(win, 0, buf);
         }
@@ -8953,42 +9005,48 @@ show_menu_controls(winid win, boolean dolist)
         Sprintf(buf, mc_altfmt, "", "菜单", "页");
         putstr(win, 0, buf);
         Sprintf(buf, mc_fmt, "选择",
-                visctrl(get_menu_cmd_key(MENU_SELECT_ALL)),
-                visctrl(get_menu_cmd_key(MENU_SELECT_PAGE)));
+                visctrl(get_menu_cmd_key(MENUCMD_SELECT_ALL)),
+                visctrl(get_menu_cmd_key(MENUCMD_SELECT_PAGE)));
         putstr(win, 0, buf);
         Sprintf(buf, mc_fmt, "反转",
-                visctrl(get_menu_cmd_key(MENU_INVERT_ALL)),
-                visctrl(get_menu_cmd_key(MENU_INVERT_PAGE)));
+                visctrl(get_menu_cmd_key(MENUCMD_INVERT_ALL)),
+                visctrl(get_menu_cmd_key(MENUCMD_INVERT_PAGE)));
         putstr(win, 0, buf);
         Sprintf(buf, mc_fmt, "取消",
-                visctrl(get_menu_cmd_key(MENU_UNSELECT_ALL)),
-                visctrl(get_menu_cmd_key(MENU_UNSELECT_PAGE)));
+                visctrl(get_menu_cmd_key(MENUCMD_UNSELECT_ALL)),
+                visctrl(get_menu_cmd_key(MENUCMD_UNSELECT_PAGE)));
         putstr(win, 0, buf);
         putstr(win, 0, "");
         Sprintf(buf, mc_fmt, "进入",
-                visctrl(get_menu_cmd_key(MENU_NEXT_PAGE)), "下一页");
+                visctrl(get_menu_cmd_key(MENUCMD_NEXT_PAGE)),
+                "下一页");
         putstr(win, 0, buf);
         Sprintf(buf, mc_fmt, "",
-                visctrl(get_menu_cmd_key(MENU_PREVIOUS_PAGE)), "上一页");
+                visctrl(get_menu_cmd_key(MENUCMD_PREVIOUS_PAGE)),
+                "上一页");
         putstr(win, 0, buf);
-        Sprintf(buf, mc_fmt, "", visctrl(get_menu_cmd_key(MENU_FIRST_PAGE)),
+        Sprintf(buf, mc_fmt, "",
+                visctrl(get_menu_cmd_key(MENUCMD_FIRST_PAGE)),
                 "第一页");
         putstr(win, 0, buf);
-        Sprintf(buf, mc_fmt, "", visctrl(get_menu_cmd_key(MENU_LAST_PAGE)),
+        Sprintf(buf, mc_fmt, "",
+                visctrl(get_menu_cmd_key(MENUCMD_LAST_PAGE)),
                 "最后一页");
         putstr(win, 0, buf);
         if (has_menu_shift) {
             Sprintf(buf, mc_fmt, "全景视图",
-                    visctrl(get_menu_cmd_key(MENU_SHIFT_RIGHT)),
-                    "右(仅限perm_invent)");
+                    visctrl(get_menu_cmd_key(MENUCMD_SHIFT_RIGHT)),
+                    "右边(仅限perm_invent)");
             putstr(win, 0, buf);
             Sprintf(buf, mc_fmt, "",
-                    visctrl(get_menu_cmd_key(MENU_SHIFT_LEFT)), "右");
+                    visctrl(get_menu_cmd_key(MENUCMD_SHIFT_LEFT)),
+                    "左");
             putstr(win, 0, buf);
         }
         putstr(win, 0, "");
-        Sprintf(buf, mc_fmt, "搜索", visctrl(get_menu_cmd_key(MENU_SEARCH)),
-                "提取目标字符串, 并将所有匹配项反转");
+        Sprintf(buf, mc_fmt, "搜索",
+                visctrl(get_menu_cmd_key(MENUCMD_SEARCH)),
+                "输入目标字符串, 并将所有匹配项反转");
         putstr(win, 0, buf);
         /* separator before hardcoded */
         putstr(win, 0, "");
@@ -9442,7 +9500,9 @@ all_options_menucolors(strbuf_t *sbuf)
         tmp = arr[i - 1];
         const char *sattr = attr2attrname(tmp->attr);
         const char *sclr = clr2colorname(tmp->color);
-        Sprintf(buf, "MENUCOLOR=\"%s\"=%s%s%s\\n", tmp->origstr, sclr,
+        Snprintf(buf, sizeof buf, "MENUCOLOR=\"%s\"=%s%s%s\n",
+                 tmp->origstr,
+                sclr,
                 (tmp->attr != ATR_NONE) ? "&" : "",
                 (tmp->attr != ATR_NONE) ? sattr : "");
         strbuf_append(sbuf, buf);
@@ -9459,7 +9519,8 @@ all_options_msgtypes(strbuf_t *sbuf)
 
     while (tmp) {
         const char *mtype = msgtype2name(tmp->msgtype);
-        Sprintf(buf, "MSGTYPE=%s \"%s\"\n", mtype, tmp->pattern);
+        Snprintf(buf, sizeof buf, "MSGTYPE=%s \"%s\"\n",
+                 mtype, tmp->pattern);
         strbuf_append(sbuf, buf);
         tmp = tmp->next;
     }
@@ -9472,8 +9533,8 @@ all_options_apes(strbuf_t *sbuf)
     char buf[BUFSZ];
 
     while (tmp) {
-        Sprintf(buf, "autopickup_exception=\"%c%s\"\n", tmp->grab ? '<' : '>',
-                tmp->pattern);
+        Snprintf(buf, sizeof buf, "autopickup_exception=\"%c%s\"\n",
+                 tmp->grab ? '<' : '>', tmp->pattern);
         strbuf_append(sbuf, buf);
         tmp = tmp->next;
     }

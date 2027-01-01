@@ -1,4 +1,4 @@
-/* NetHack 5.0	global.h	$NHDT-Date: 1704225560 2024/01/02 19:59:20 $  $NHDT-Branch: keni-luabits2 $:$NHDT-Revision: 1.159 $ */
+/* $NHDT-Header: NetHack 5.0 global.h 2026/09/30_14:47:34 NetHack-5.0:1.188 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Michael Allison, 2006. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -11,7 +11,7 @@
  * a dlb container file).
  */
 
-#define RECORD "record"         /* file containing list of topscorers */
+#define RECORD "record"         /* file containing list of top scorers */
 #define HELP "help"             /* file containing command descriptions */
 #define SHELP "hh"              /* abbreviated form of the same */
 #define KEYHELP "keyhelp"       /* explanatory text for 'whatdoes' command */
@@ -20,7 +20,7 @@
 #define ORACLEFILE "oracles"    /* file with oracular information */
 #define DATAFILE "data"         /* file giving the meaning of symbols used */
 #define CMDHELPFILE "cmdhelp"   /* file telling what commands do */
-#define HISTORY "history"       /* file giving nethack's history */
+#define HISTORY "history"       /* file giving NetHack's history */
 #define LICENSE "license"       /* file with license information */
 #define OPTIONFILE "opthelp"    /* file explaining runtime options */
 #define OPTMENUHELP "optmenu"   /* file explaining #options command */
@@ -41,7 +41,7 @@
 #define MD_PAD_RUMORS 60u /* for RUMORFILE, EPITAPHFILE, and ENGRAVEFILE */
 #define MD_PAD_BOGONS 20u /* for BOGUSMONFILE */
 
-/* Assorted definitions that may depend on selections in config.h. */
+/* Assorted definitions that may depend on selections in config.h */
 
 /*
  * for DUMB preprocessor and compiler, e.g., cpp and pcc supplied

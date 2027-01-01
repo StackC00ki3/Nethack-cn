@@ -1,4 +1,4 @@
-/* NetHack 5.0	unixmain.c	$NHDT-Date: 1711213891 2024/03/23 17:11:31 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.127 $ */
+/* $NHDT-Header: NetHack 5.0 unixmain.c 2026/08/21_13:36:17 NetHack-5.0:1.153 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Robert Patrick Rankin, 2011. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -480,10 +480,11 @@ chdirx(const char *dir, boolean wr)
         && strcmp(dir, HACKDIR) /* and not the default? */
 #endif
         ) {
-#ifdef SECURE
-        (void) setgid(getgid());
-        (void) setuid(getuid()); /* Ron Wessels */
-#endif
+        /* since the player can put whatever he or she likes in that
+           directory, don't use NetHack's permissions there; this used to be
+           done only if SECURE was defined [Ron Wessels] */
+        if (!nh_surrender_privs())
+            panic("chdirx: unable to give up permissions");
     } else {
         /* non-default data files is a sign that scores may not be
          * compatible, or perhaps that a binary not fitting this
@@ -767,8 +768,13 @@ port_insert_pastebuf(char *buf)
     /* This should be replaced when there is a Cocoa port. */
     const char *errarg;
     size_t len;
-    FILE *PB = popen("/usr/bin/pbcopy", "w");
+    struct nh_privs privs;
+    FILE *PB = (FILE *) 0;
 
+    if (nh_drop_privs(&privs)) {
+        PB = popen("/usr/bin/pbcopy", "w");
+        nh_regain_privs(&privs);
+    }
     if (!PB) {
         errarg = "无法开始pbcopy";
         goto error;

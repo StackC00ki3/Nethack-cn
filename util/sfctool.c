@@ -1,4 +1,4 @@
-/* NetHack 5.0	sfctool.c */
+/* $NHDT-Header: NetHack 5.0 sfctool.c 2026/04/26_16:34:02 NetHack-5.0:1.12 $ */
 /* Copyright (c) Michael Allison, 2025.                           */
 /* NetHack may be freely redistributed.  See license for details. */
 
@@ -309,7 +309,7 @@ process_savefile(const char *srcfnam, enum saveformats srcstyle,
 
     if ((nhfp[srcidx] = open_srcfile(srcfnam, srcstyle)) == 0)
         return 0;
-    sfstatus = validate(nhfp[srcidx], srcfnam, FALSE);
+    sfstatus = validate(nhfp[srcidx], srcfnam, FALSE, 0);
     dmfile = what_datamodel_is_this(0,
                                     cscbuf[1],  /* short */
                                     cscbuf[2],  /* int */
@@ -405,7 +405,7 @@ process_savefile(const char *srcfnam, enum saveformats srcstyle,
         * player name info *
         ********************/
 
-    get_plname_from_file(nhfp[srcidx], plname, TRUE);
+    get_plname_from_file(nhfp[srcidx], plname, TRUE, TRUE);
 
     {
         /********************
@@ -813,10 +813,8 @@ void
 chdirx(const char *dir, boolean wr UNUSED)
 {
     if (dir) {
-#ifdef SECURE
-        (void) setgid(getgid());
-        (void) setuid(getuid()); /* Ron Wessels */
-#endif
+        if (!nh_surrender_privs())
+            error("Unable to give up permissions.");
     } else {
         /* non-default data files is a sign that scores may not be
          * compatible, or perhaps that a binary not fitting this

@@ -72,6 +72,12 @@ the file NewInstall.unx.
     you'll need to go back and set FCMASK to 0666 in unixconf.h and let
     everybody fiddle with the files NetHack creates.)
 
+    When NetHack is setuid or setgid, it uses the permissions of whoever is
+    running it, not its own, for files which belong to that person:  the
+    run-time configuration file, wizkit file, and dumplog.  The sysconf file
+    and everything else in the playground only need to be accessible to
+    NetHack itself.
+
     If the tbl, nroff or col commands are not available on your system,
     edit the doc/Makefile and change the GUIDECMD as directed.
 
@@ -251,6 +257,6 @@ Notes:
     '-DTPARM_WORKAROUND' to CFLAGS.  (This should not be needed
     on any modern system.)
 
-# NetHack 5.0  Install.unx       $NHDT-Date: 1577568915 2019/12/28 21:35:15 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.14 $
+# $NHDT-Header: NetHack 5.0 Install.unx 2019/12/28_21:35:15 NetHack-5.0:1.22 $
 # Copyright (c) 2012 by Kenneth Lorber, Kensington, Maryland
 # NetHack may be freely redistributed.  See license for details.

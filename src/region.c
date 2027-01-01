@@ -1,4 +1,4 @@
-/* NetHack 5.0	region.c	$NHDT-Date: 1781973064 2026/06/20 16:31:04 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.112 $ */
+/* $NHDT-Header: NetHack 5.0 region.c 2026/06/20_22:26:43 NetHack-5.0:1.114 $ */
 /* Copyright (c) 1996 by Jean-Christophe Collet  */
 /* NetHack may be freely redistributed.  See license for details. */
 
@@ -1119,7 +1119,7 @@ inside_gas_cloud(genericptr_t p1, genericptr_t p2)
                   makeplural(body_part(LUNG)));
             You("咳了一下并吐出血来!");
             wake_nearto(u.ux, u.uy, 2);
-            dam = Maybe_Half_Phys(rnd(dam) + 5);
+            dam = Maybe_Adjust_Phys(rnd(dam) + 5, STRANGE_OBJECT);
             if (Half_gas_damage) /* worn towel */
                 dam = (dam + 1) / 2;
             losehp(dam, "一片毒气云", KILLED_BY);

@@ -1,4 +1,4 @@
-/* NetHack 5.0	trap.c	$NHDT-Date: 1781973071 2026/06/20 16:31:11 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.645 $ */
+/* $NHDT-Header: NetHack 5.0 trap.c 2026/11/02_21:05:17 NetHack-5.0:1.653 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Robert Patrick Rankin, 2013. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -548,7 +548,7 @@ maketrap(coordxy x, coordxy y, int typ)
 
         /*
          * some cases which can happen when digging
-         * down while phasing thru solid areas
+         * down while phasing through solid areas
          */
         } else if (lev->typ == STONE || lev->typ == SCORR) {
             (void) set_levltyp(x, y, CORR);
@@ -1213,7 +1213,8 @@ trapeffect_arrow_trap(
         dam = dmgval(otmp, &gy.youmonst);
         if (u.usteed && !rn2(2) && steedintrap(trap, otmp)) {
             ; /* nothing */
-        } else if (thitu(8, Maybe_Half_Phys(dam), &otmp, "箭")) {
+        } else if (thitu(8, Maybe_Adjust_Phys(dam, otmp->otyp),
+                                            &otmp, "箭")) {
             if (otmp)
                 obfree(otmp, (struct obj *) 0);
         } else {
@@ -1278,7 +1279,8 @@ trapeffect_dart_trap(
         dam = dmgval(otmp, &gy.youmonst);
         if (u.usteed && !rn2(2) && steedintrap(trap, otmp)) {
             ; /* nothing */
-        } else if (thitu(7, Maybe_Half_Phys(dam), &otmp, "小飞镖")) {
+        } else if (thitu(7, Maybe_Adjust_Phys(dam, otmp->otyp),
+                                            &otmp, "小飞镖")) {
             if (otmp) {
                 if (otmp->opoisoned)
                     poisoned("飞镖", A_CON, "小飞镖",
@@ -1371,7 +1373,7 @@ trapeffect_rocktrap(
             newsym(u.ux, u.uy); /* map the rock */
 
             if (!harmless) {
-                losehp(Maybe_Half_Phys(dmg), "一块落石", KILLED_BY);
+                losehp(Maybe_Adjust_Phys(dmg, otmp->otyp), "一块落石", KILLED_BY);
                 exercise(A_STR, FALSE);
             }
         }
@@ -1521,7 +1523,7 @@ trapeffect_bear_trap(
                 pline("%s保护了你的腿.", Yname2(uarmf));
             else {
                 set_wounded_legs(rn2(2) ? RIGHT_SIDE : LEFT_SIDE, rn1(10, 10));
-                losehp(Maybe_Half_Phys(dmg), "捕兽夹", KILLED_BY_AN);
+                losehp(Maybe_Adjust_Phys(dmg, BEARTRAP), "捕兽夹", KILLED_BY_AN);
             }
         }
         exercise(A_DEX, FALSE);
@@ -1651,7 +1653,7 @@ trapeffect_rust_trap(
             int dam = u.mhmax;
 
             You("满身都是锈!");
-            losehp(Maybe_Half_Phys(dam), "逐渐氧化", KILLED_BY);
+            losehp(Maybe_Adjust_Phys(dam, STRANGE_OBJECT), "逐渐氧化", KILLED_BY);
         } else if (u.umonnum == PM_GREMLIN && rn2(3)) {
             (void) split_mon(&gy.youmonst, (struct monst *) 0);
         }
@@ -1901,7 +1903,7 @@ trapeffect_pit(
         } else if (u.umonnum == PM_PIT_VIPER || u.umonnum == PM_PIT_FIEND) {
             pline("坑爹啊. 这简直是个坑中坑!");
         }
-        if (relevant_spikes && wearing_iron_shoes(mtmp)) {
+        if (!u.usteed && (relevant_spikes && wearing_iron_shoes(mtmp))) {
             pline("%s保护你免受锋利尖刺的伤害.", Yname2(uarmf));
             relevant_spikes = FALSE;
         } else if (relevant_spikes) {
@@ -1925,7 +1927,8 @@ trapeffect_pit(
             if (relevant_spikes) {
                 int oldumort = u.umortality;
 
-                losehp(Maybe_Half_Phys(rnd(conj_pit ? 4 : adj_pit ? 6 : 10)),
+                losehp(Maybe_Adjust_Phys(rnd(conj_pit ? 4 : adj_pit ? 6 : 10),
+                                         STRANGE_OBJECT),
                        /* note: these don't need locomotion() handling;
                           if fatal while poly'd and Unchanging, the
                           death reason will be overridden with
@@ -1950,7 +1953,8 @@ trapeffect_pit(
                 /* plunging flyers take spike damage but not pit damage */
                 if (!conj_pit && !deliberate
                     && !(plunged && (Flying || is_clinger(gy.youmonst.data))))
-                    losehp(Maybe_Half_Phys(rnd(adj_pit ? 3 : 6)),
+                    losehp(Maybe_Adjust_Phys(rnd(adj_pit ? 3 : 6),
+                                             STRANGE_OBJECT),
                            plunged ? "故意扑到一个坑里"
                            : "掉到一个坑里",
                            NO_KILLER_PREFIX);
@@ -2311,7 +2315,15 @@ trapeffect_magic_trap(
                 u.uenpeak = u.uenmax;
             return Trap_Effect_Finished;
         } else {
+            coordxy tx = trap->tx, ty = trap->ty;
+
             domagictrap();
+            /* domagictrap() can free the trap: the fire fate melts ice
+               underfoot (dofiretrap() -> melt_ice() ->
+               trap_ice_effects() -> deltrap()), and the plunge into the
+               water can move the hero; refetch it so steedintrap() never
+               reads freed memory or another square's trap */
+            trap = u_at(tx, ty) ? t_at(tx, ty) : (struct trap *) 0;
         }
         (void) steedintrap(trap, (struct obj *) 0);
     } else {
@@ -2545,8 +2557,8 @@ trapeffect_landmine(
         boolean forcetrap = ((trflags & FORCETRAP) != 0
                              || (trflags & FAILEDUNTRAP) != 0);
         boolean forcebungle = (trflags & FORCEBUNGLE) != 0;
-        unsigned steed_mid = 0;
-        struct obj *saddle = 0;
+        unsigned steed_mid = 0, saddle_oid = 0;
+        struct obj *saddle;
 
         if ((Levitation || Flying) && !forcetrap) {
             if (!already_seen && rn2(3))
@@ -2580,7 +2592,10 @@ trapeffect_landmine(
             recursive_mine = TRUE;
             (void) steedintrap(trap, (struct obj *) 0);
             recursive_mine = FALSE;
-            saddle = sobj_at(SADDLE, u.ux, u.uy);
+            /* the blast below can throw the saddle into lava, where it
+               burns up, so remember it by o_id rather than by pointer */
+            if ((saddle = sobj_at(SADDLE, u.ux, u.uy)) != 0)
+                saddle_oid = saddle->o_id;
             set_wounded_legs(LEFT_SIDE, rn1(35, 41));
             set_wounded_legs(RIGHT_SIDE, rn1(35, 41));
             exercise(A_DEX, FALSE);
@@ -2589,9 +2604,11 @@ trapeffect_landmine(
            blow_up_landmine() will remove pit afterwards if inappropriate */
         trap->ttyp = PIT;
         trap->madeby_u = FALSE;
-        losehp(Maybe_Half_Phys(damage), "地雷", KILLED_BY_AN);
+        losehp(Maybe_Adjust_Phys(damage, STRANGE_OBJECT), "地雷",
+               KILLED_BY_AN);
         blow_up_landmine(trap);
-        if (steed_mid && saddle && !u.usteed)
+        if (steed_mid && saddle_oid && !u.usteed
+            && (saddle = o_on(saddle_oid, fobj)) != 0)
             (void) keep_saddle_with_steedcorpse(steed_mid, fobj, saddle);
         newsym(u.ux, u.uy); /* update trap symbol */
         /* fall recursively into the pit... */
@@ -3419,7 +3436,8 @@ launch_obj(
 
             if (gm.multi)
                 nomul(0);
-            if (thitu(9 + singleobj->spe, Maybe_Half_Phys(dam),
+            if (thitu(9 + singleobj->spe,
+                      Maybe_Adjust_Phys(dam, singleobj->otyp),
                       &singleobj, (char *) 0))
                 stop_occupation();
         }
@@ -5092,7 +5110,7 @@ drown(void)
         (void) split_mon(&gy.youmonst, (struct monst *) 0);
     } else if (u.umonnum == PM_IRON_GOLEM) {
         You("生锈了!");
-        i = Maybe_Half_Phys(d(2, 6));
+        i = Maybe_Adjust_Phys(d(2, 6), STRANGE_OBJECT);
         if (u.mhmax > i)
             u.mhmax -= i;
         losehp(i, "逐渐氧化", KILLED_BY);
@@ -5465,7 +5483,7 @@ try_disarm(
         && bad_rock(gy.youmonst.data, ttmp->tx, u.uy)) {
         if ((gi.invent && (inv_weight() + weight_cap() > WT_TOOMUCH_DIAGONAL))
             || bigmonst(gy.youmonst.data)) {
-            /* don't allow untrap if they can't get thru to it */
+            /* don't allow untrap if they can't get through to it */
             You("够不到%s!", trapname(ttype, FALSE));
             return 0;
         }
@@ -5827,7 +5845,7 @@ untrap_box(
     boolean confused)
 {
     if (box->tknown && !box->otrapped) {
-        You("know %s is not trapped.", the(xname(box)));
+        You("知道这个%s没有陷阱.", the(xname(box)));
         return;
     }
 
@@ -6012,12 +6030,12 @@ untrap(
                 if (otmp->tknown && !otmp->otrapped)
                     continue;
                 if (otmp->tknown && otmp->otrapped && otmp->dknown)
-                    (void) safe_qbuf(qbuf, "解除这", NULL,
-                                     otmp, xname, ansimpleoname, "盒子");
+                    (void) safe_qbuf(qbuf, "解除这", "?",
+                                     otmp, xname, ansimpleoname, "个盒子");
                 else
                     (void) safe_qbuf(qbuf, "这里有",
                                      ". 检查里面有没有陷阱?", otmp,
-                                     doname, ansimpleoname, "盒子");
+                                     doname, ansimpleoname, "个盒子");
                 switch (ynq(qbuf)) {
                     case 'q':
                         return 0;
@@ -6307,7 +6325,7 @@ chest_trap(
     boolean disarm)
 {
     struct obj *otmp = obj, *otmp2;
-    char buf[80];
+    char buf[BUFSZ];
     const char *msg;
     coord cc;
 
@@ -6372,7 +6390,13 @@ chest_trap(
                        && *in_rooms(ox, oy, SHOPBASE) == *u.ushops);
 
             pline("%s!", Tobjnam(obj, "爆炸了"));
-            Sprintf(buf, "%s爆炸", xname(obj));
+            /* suppress user-supplied name(s) here in case the explosion
+               turns out to be fatal; 'buf' is passed to losehp() below
+               where we'll need to avoid KILLED_BY_AN */
+            Snprintf(buf, sizeof buf, "%s爆炸", killer_xname(obj));
+            /* fix uo "an exploding a chest" */
+            (void) strsubst(buf, "一个", ""); //危险:
+            //危险: (void) strsubst(buf, " a ", " ");
 
             if (costly)
                 loss += stolen_value(obj, ox, oy, (boolean) shkp->mpeaceful,
@@ -6405,7 +6429,7 @@ chest_trap(
                 delobj(otmp);
             }
             wake_nearby(FALSE);
-            losehp(Maybe_Half_Phys(d(6, 6)), buf, KILLED_BY);
+            losehp(Maybe_Adjust_Phys(d(6, 6), STRANGE_OBJECT), buf, KILLED_BY);
             exercise(A_STR, FALSE);
             if (costly && loss) {
                 if (insider) {
@@ -6709,7 +6733,7 @@ b_trapped(const char *item, int bodypart)
     Soundeffect(se_kaboom, 80);
     pline("嘭!! %s里藏了个炸弹!", The(item));
     wake_nearby(FALSE);
-    losehp(Maybe_Half_Phys(dmg), "一场爆炸", KILLED_BY);
+    losehp(Maybe_Adjust_Phys(dmg, STRANGE_OBJECT), "一场爆炸", KILLED_BY);
     exercise(A_STR, FALSE);
     if (bodypart != NO_PART)
         exercise(A_CON, FALSE);
@@ -6805,7 +6829,8 @@ lava_effects(void)
 {
     struct obj *obj, *obj2, *nextobj;
     boolean usurvive, boil_away;
-    unsigned protect_oid = 0;
+    unsigned protect_oid[4]; /* items a caller still expects to hold */
+    int nprotect = 0;
     int burncount = 0, burnmesgcount = 0;
     const int dmg = d(6, 6); /* only applicable for water walking */
 
@@ -6833,19 +6858,22 @@ lava_effects(void)
         for (obj = gi.invent; obj; obj = nextobj) {
             nextobj = obj->nobj;
             if (obj->in_use) { /* remove_worn_item() sets in_use */
-                /* one item can be protected from burning up [accommodates
+                /* an item in use is protected from burning up [accommodates
                    steal(AMULET_OF_FLYING) -> remove_worn_item() -> fall
                    into lava (which happens before item is transferred
-                   from invent to thief->minvent)]; item will still be in
-                   inventory when we return to caller or save bones (or
-                   perform hangup save if that occurs) */
-                if (!protect_oid) {
-                    protect_oid = obj->o_id;
+                   from invent to thief->minvent)]; several can be in use
+                   at once - the scroll being read and the boots it
+                   destroys - and each caller expects to retain access to
+                   its own; item will still be in inventory when we return
+                   to caller or save bones (or perform hangup save if that
+                   occurs) */
+                if (nprotect < SIZE(protect_oid)) {
+                    protect_oid[nprotect++] = obj->o_id;
                     obj->in_use = 0;
                 } else {
                     impossible(
-                     "lava_effects: '%s' (#%u) is already in use; so is #%u.",
-                               simpleonames(obj), obj->o_id, protect_oid);
+                       "lava_effects: '%s' (#%u) is in use; so are %d others.",
+                               simpleonames(obj), obj->o_id, nprotect);
                 }
                 continue;
             }
@@ -6872,7 +6900,7 @@ lava_effects(void)
         ++burnmesgcount;
         iflags.in_lava_effects++; /* (see above) */
         (void) Boots_off();
-        if (obj->o_id != protect_oid)
+        if (!is_in_usignarr(obj->o_id, protect_oid, nprotect))
             useup(obj);
         iflags.in_lava_effects--;
         ++burncount;
@@ -6901,14 +6929,19 @@ lava_effects(void)
 
         for (obj = gi.invent; obj; obj = obj2) {
             obj2 = obj->nobj;
-            if (obj->o_id == protect_oid) {
+            if (is_in_usignarr(obj->o_id, protect_oid, nprotect)) {
                 /* skip protected item; caller expects to retain access */
-                obj->in_use = 1; /* was cleared when setting protect_oid */
+                obj->in_use = 1; /* was cleared when recording protect_oid */
             } else if (obj->otyp == SPE_BOOK_OF_THE_DEAD) {
                 if (usurvive && !Blind)
                     pline("%s发出奇怪的%s光, 但依然完好无损.",
                           The(xname(obj)), hcolor("暗红色"));
             } else if (obj->in_use) {
+                /* taking off burning gloves while wielding a cockatrice
+                   corpse turns the hero to stone, and life-saving then
+                   uses up the amulet, which might be obj2 */
+                unsigned nextoid = obj2 ? obj2->o_id : 0;
+
                 if (obj->owornmask) {
                     if (usurvive) {
                         pline("%s了!", Yobjnam2(obj, "突然着火"));
@@ -6918,6 +6951,9 @@ lava_effects(void)
                 }
                 useupall(obj);
                 ++burncount;
+                /* if so, start over; whatever was already burned is gone */
+                if (nextoid && !o_on(nextoid, gi.invent))
+                    obj2 = gi.invent;
             }
         }
         if (usurvive && burncount > burnmesgcount)

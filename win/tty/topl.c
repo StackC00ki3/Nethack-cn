@@ -1,4 +1,4 @@
-/* NetHack 5.0	topl.c	$NHDT-Date: 1781973100 2026/06/20 16:31:40 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.94 $ */
+/* $NHDT-Header: NetHack 5.0 topl.c 2026/06/20_22:26:43 NetHack-5.0:1.96 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Michael Allison, 2009. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -35,7 +35,7 @@ tty_doprev_message(void)
         && !ttyDisplay->inread) {           /* not single */
         if (iflags.prevmsg_window == 'f') { /* full */
             prevmsg_win = create_nhwindow(NHW_MENU);
-            putstr(prevmsg_win, 0, "Message History");
+            putstr(prevmsg_win, 0, "消息历史");
             putstr(prevmsg_win, 0, "");
             cw->maxcol = cw->maxrow;
             i = cw->maxcol;
@@ -245,7 +245,7 @@ more(void)
     }
 
     if (ttyDisplay->toplin && cw->cury) {
-        docorner(1, cw->cury + 1, 0);
+        docorner(1, cw->cury + 1, 0, cw);
         cw->curx = cw->cury = 0;
         home();
     } else if (morc == '\033') {
@@ -283,8 +283,8 @@ update_topl(const char *bp)
         if (ttyDisplay->toplin == TOPLINE_NEED_MORE) {
             more();
         } else if (cw->cury) { /* for toplin==TOPLINE_NON_EMPTY && cury > 1 */
-            docorner(1, cw->cury + 1, 0); /* reset cury = 0 if redraw screen */
-            cw->curx = cw->cury = 0;   /* from home--cls() & docorner(1,n,0) */
+            docorner(1, cw->cury + 1, 0, cw); /* reset cury = 0 if redraw screen */
+            cw->curx = cw->cury = 0;   /* from home--cls() & docorner(1, n,0,cw) */
         }
     }
     remember_topl();
@@ -359,14 +359,16 @@ topl_putsym(char c)
         ttyDisplay->cury++;
         cw->cury = ttyDisplay->cury;
 #ifdef WIN32CON
-        (void) putchar(c);
+        if (!wincon_WindowsTerminalActive())
+            (void) putchar(c);
 #endif
         break;
     default:
         if (ttyDisplay->curx == CO - 1)
             topl_putsym('\n'); /* 1 <= curx < CO; avoid CO */
 #ifdef WIN32CON
-        (void) putchar(c);
+        if (!wincon_WindowsTerminalActive())
+            (void) putchar(c);
 #endif
         ttyDisplay->curx++;
     }
@@ -375,6 +377,9 @@ topl_putsym(char c)
         cl_end();
 #ifndef WIN32CON
     (void) putchar(c);
+#else
+    if (wincon_WindowsTerminalActive())
+        (void) putchar(c);
 #endif
 }
 
@@ -706,7 +711,7 @@ tty_yn_function(
     else
         (void) key2txt(q, rtmp);
     /* addtopl(rtmp); -- rewrite gt.toplines instead */
-    Sprintf(gt.toplines, "%s%s", prompt, rtmp);
+    Snprintf(gt.toplines, sizeof gt.toplines, "%s%s", prompt, rtmp);
 #ifdef DUMPLOG_CORE
     dumplogmsg(gt.toplines);
 #endif
@@ -864,27 +869,41 @@ tty_putmsghistory(const char *msg, boolean restoring_msghist)
     }
 
     if (msg) {
+#if 0
+        /* 
+         * Part of the code from commit aee15099.
+         * This was interfering with some important message receipt,
+         * such as wielding something new when iflags.force_invmenu
+         * was set.
+         */
         /* Caller is asking us to remember a top line that needed more.
            Should we call more?  This can happen when the player has set
            iflags.force_invmenu and they attempt to shoot with nothing in
            the quiver. */
         if (ttyDisplay && ttyDisplay->toplin == TOPLINE_NEED_MORE)
             ttyDisplay->toplin = TOPLINE_NON_EMPTY;
+#endif
 
         /* move most recent message to history, make this become most recent */
         remember_topl();
-        Strcpy(gt.toplines, msg);
+        Snprintf(gt.toplines, sizeof gt.toplines, "%s", msg);
 #ifdef DUMPLOG_CORE
         dumplogmsg(gt.toplines);
 #endif
     } else if (snapshot_mesgs) {
+
+#if 0
+        /* This was part of the code from commit aee15099 that was 
+         * disabled above
+         */
         nhassert(ttyDisplay == NULL ||
                  ttyDisplay->toplin != TOPLINE_NEED_MORE);
-
+#endif
         /* done putting arbitrary messages in; put the snapshot ones back */
         for (idx = 0; snapshot_mesgs[idx]; ++idx) {
             remember_topl();
-            Strcpy(gt.toplines, snapshot_mesgs[idx]);
+            Snprintf(gt.toplines, sizeof gt.toplines, "%s",
+                     snapshot_mesgs[idx]);
 #ifdef DUMPLOG_CORE
             dumplogmsg(gt.toplines);
 #endif

@@ -1,4 +1,4 @@
-/* NetHack 5.0	wintext.c	$NHDT-Date: 1781973110 2026/06/20 16:31:50 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.35 $ */
+/* $NHDT-Header: NetHack 5.0 wintext.c 2026/06/20_16:31:50 NetHack-5.0:1.44 $ */
 /* Copyright (c) Dean Luick, 1992                                 */
 /* NetHack may be freely redistributed.  See license for details. */
 
@@ -551,13 +551,17 @@ create_ripout_widget(Widget parent)
 
     if (!rip_image) {
         XpmAttributes attributes;
-        int errorcode;
+        struct nh_privs privs;
+        int errorcode = XpmOpenFailed;
 
         attributes.valuemask = XpmCloseness;
         attributes.closeness = 65535; /* Try anything */
-        errorcode = XpmReadFileToImage(XtDisplay(parent),
-                                       appResources.tombstone,
-                                       &rip_image, 0, &attributes);
+        if (nh_drop_privs(&privs)) {
+            errorcode = XpmReadFileToImage(XtDisplay(parent),
+                                           appResources.tombstone,
+                                           &rip_image, 0, &attributes);
+            nh_regain_privs(&privs);
+        }
         if (errorcode != XpmSuccess) {
             char buf[BUFSZ];
 

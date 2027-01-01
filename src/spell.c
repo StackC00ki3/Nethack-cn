@@ -1,4 +1,4 @@
-/* NetHack 5.0	spell.c	$NHDT-Date: 1781973068 2026/06/20 16:31:08 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.189 $ */
+/* $NHDT-Header: NetHack 5.0 spell.c 2026/06/20_22:26:43 NetHack-5.0:1.191 $ */
 /*      Copyright (c) M. Stephenson 1988                          */
 /* NetHack may be freely redistributed.  See license for details. */
 
@@ -174,7 +174,8 @@ cursed_book(struct obj *bp)
             pline("你打开这本书, 它把%s释放到了你的%s上!", explodes,
                   body_part(FACE));
             dmg = 2 * rnd(10) + 5;
-            losehp(Maybe_Half_Phys(dmg), "一串爆炸符文", KILLED_BY);
+            losehp(Maybe_Adjust_Phys(dmg, STRANGE_OBJECT), "一串爆炸符文",
+                   KILLED_BY_AN);
         }
         return TRUE;
     default:
@@ -360,6 +361,15 @@ learn(void)
     char splname[BUFSZ];
     boolean costly = TRUE, faded_to_blank = FALSE;
     struct obj *book = svc.context.spbook.book;
+
+    /* the book can be destroyed mid-study without interrupting the hero
+       (burned by a fire explosion, for one); book_disappears() has
+       cleared the pointer, so just stop */
+    if (!book || book->otyp == SPE_BLANK_PAPER) {
+        svc.context.spbook.delay = 0;
+        svc.context.spbook.o_id = 0;
+        return 0;
+    }
 
     /* JDS: lenses give 50% faster reading; 33% smaller read time */
     if (svc.context.spbook.delay && ublindf
@@ -646,12 +656,14 @@ void
 book_disappears(struct obj *obj)
 {
     if (obj == svc.context.spbook.book) {
+        if (go.occupation == learn)
+            stop_occupation();
         svc.context.spbook.book = (struct obj *) 0;
         svc.context.spbook.o_id = 0;
     }
 }
 
-/* renaming an object usually results in it having a different address;
+/* renaming an object used to result in it having a different address;
    so the sequence start reading, get interrupted, name the book, resume
    reading would read the "new" book from scratch */
 void
@@ -847,6 +859,8 @@ spelltypemnemonic(int skill)
     case P_MATTER_SPELL:
         return "物质";
     default:
+        /* [we might get here if SPE_BLANK_PAPER somehow manages to make
+           it into the list of known spells]; treat that as impossible] */
         impossible("Unknown spell skill, %d;", skill);
         return "";
     }
@@ -1503,7 +1517,7 @@ spelleffects(int spell_otyp, boolean atme, boolean force)
 
                     Sprintf(buf, "用咒语击中了%s自己", uhim());
                     if (physical_damage)
-                        damage = Maybe_Half_Phys(damage);
+                        damage = Maybe_Adjust_Phys(damage, STRANGE_OBJECT);
                     losehp(damage, buf, NO_KILLER_PREFIX);
                 }
             } else
@@ -2292,14 +2306,18 @@ percent_success(int spell)
     if (difficulty > 0) {
         /* Player is too low level or unskilled. */
         chance -= isqrt(900 * difficulty + 2000);
-    } else {
+
+    /* note: make sure to avoid divide by 0 if SPE_BLANK_PAPER manages to
+       make it into the known spells list */
+    } else if (spellev(spell) > 0) {
         /* Player is above level.  Learning continues, but the
          * law of diminishing returns sets in quickly for
          * low-level spells.  That is, a player quickly gains
          * no advantage for raising level.
          */
         int learning = 15 * -difficulty / spellev(spell);
-        chance += learning > 20 ? 20 : learning;
+
+        chance += (learning > 20) ? 20 : learning;
     }
 
     /* Clamp the chance: >18 stat and advanced learning only help

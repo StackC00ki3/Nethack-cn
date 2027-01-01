@@ -1,4 +1,4 @@
-/* NetHack 5.0	ioctl.c	$NHDT-Date: 1596498280 2020/08/03 23:44:40 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.15 $ */
+/* $NHDT-Header: NetHack 5.0 ioctl.c 2026/04/26_14:47:48 NetHack-5.0:1.20 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Kenneth Lorber, Kensington, Maryland, 2015. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -92,6 +92,21 @@ catch_stp(void)
 }
 #endif /* AUX */
 
+/*
+ * Upper bounds on what we will believe from TIOCGWINSZ.
+ *
+ * ws_row and ws_col are unsigned short and are simply whatever the client
+ * claims -- over telnet they arrive straight from NAWS (RFC 1073).  struct
+ * DisplayDesc keeps rows and cols as short, and tty_create_nhwindow()
+ * allocates each window row using cols as an unsigned byte count, so a
+ * terminal reporting more than SHRT_MAX columns wraps to a negative width:
+ * that becomes a ~4GB allocation request and then an out-of-bounds store
+ * when the status window is cleared.  Clamp on the way in, which covers
+ * every consumer of LI and CO at once.  No real terminal approaches these.
+ */
+#define MAX_TTY_LI 1000
+#define MAX_TTY_CO 1000
+
 void
 getwindowsz(void)
 {
@@ -108,9 +123,9 @@ getwindowsz(void)
          * any idea.
          */
         if (ttsz.ws_row)
-            LI = ttsz.ws_row;
+            LI = (ttsz.ws_row > MAX_TTY_LI) ? MAX_TTY_LI : (int) ttsz.ws_row;
         if (ttsz.ws_col)
-            CO = ttsz.ws_col;
+            CO = (ttsz.ws_col > MAX_TTY_CO) ? MAX_TTY_CO : (int) ttsz.ws_col;
     }
 #endif
 }

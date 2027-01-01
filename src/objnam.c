@@ -1,4 +1,4 @@
-/* NetHack 5.0  objnam.c    $NHDT-Date: 1745114235 2025/04/19 17:57:15 $  $NHDT-Branch: NetHack-3.7 $:$NHDT-Revision: 1.453 $ */
+/* $NHDT-Header: NetHack 5.0 objnam.c 2026/11/02_21:05:17 NetHack-5.0:1.474 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Robert Patrick Rankin, 2011. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -2476,8 +2476,7 @@ doname_base(
                    || obj->otyp == BRASS_LANTERN || Is_candle(obj)) {
             if (Is_candle(obj)) {
                 anything timer;
-                long full_burn_time = 20L * (long) objects[obj->otyp].oc_cost,
-                     turns_left = obj->age;
+                long turns_left = obj->age;
 
                 if (obj->lamplit) {
                     timer = cg.zeroany;
@@ -2490,7 +2489,7 @@ doname_base(
                        not partly used after all) */
                     turns_left += peek_timer(BURN_OBJECT, &timer) - svm.moves;
                 }
-                if (turns_left < full_burn_time)
+                if (turns_left < candle_max_burn_time(obj))
                     Strcat(prefix, "烧掉部分的");
             }
             if (obj->lamplit)
@@ -2736,7 +2735,7 @@ doname_base(
                      nochrg ? "内容物" : "出售", pricebuf);
         } else if (nochrg > 0) {
             Concat(bp, 0, " (免费)");
-        } else if (iflags.pricequotes && !objects[obj->otyp].oc_name_known) {
+        } else if (iflags.pricequotes && obj->dknown && !objects[obj->otyp].oc_name_known) {
             append_price_quote(bp, &bp_eos, obj->otyp);
         }
 
@@ -2832,6 +2831,25 @@ doname_with_cgender(struct obj *obj)
 {
     return doname_base(obj, DONAME_FORCE_GENDER);
 }
+/* returns "[your ]xname(obj)" or "my xname(obj)" or "the xname(obj)" */
+char *
+my_your_name(struct obj *obj)
+{
+    char *s = cxname(obj);
+
+    /* leave off "your" for most of your artifacts, but prepend
+     * "your" for unique objects and "foo of bar" quest artifacts */
+    if (!carried(obj) || !obj_is_pname(obj)
+        || obj->oartifact >= ART_ORB_OF_DETECTION) {
+        char *outbuf = my_your(nextobuf(), obj);
+        int space_left = BUFSZ - 1 - Strlen(outbuf);
+
+        s = strncat(outbuf, s, space_left);
+    }
+
+    return s;
+}
+
 
 /* doname with both price and corpse gender */
 char *
@@ -3106,7 +3124,7 @@ killer_xname(struct obj *obj)
        info like blessed/cursed and rustproof makes things be too verbose; set
        dknown (not observe_object) because dead characters don't observe */
     obj->known = obj->dknown = 1;
-    obj->bknown = obj->rknown = obj->greased = 0;
+    obj->bknown = obj->rknown = obj->cknown = obj->greased = 0;
     /* if character is a priest[ess], bknown will get toggled back on */
     if (obj->otyp != POT_WATER)
         obj->blessed = obj->cursed = 0;
@@ -3395,8 +3413,15 @@ aobjnam(struct obj *otmp, const char *verb)
         bp = strprepend(bp, prefix);
     }
     if (verb) {
-        //冗余:Strcat(bp, "");
-        Strcat(bp, otense(otmp, verb));
+        const char *vt = otense(otmp, verb);
+        char *outbuf = nextobuf();
+
+        /* the name can fill its obuf right to the end, leaving no room
+           for the verb there; build the result in a fresh obuf instead,
+           shortening the name if necessary so that the verb fits */
+        Snprintf(outbuf, BUFSZ, "%.*s%s",
+                 (int) (BUFSZ - 2 - strlen(vt)), bp, vt); //有区别吗？？？
+        bp = outbuf;
     }
     return bp;
 }
@@ -4612,12 +4637,12 @@ wishyematch(
             return fuzzymatch(u_str + 6, o_str + 6, " -", TRUE);
     } else if (strstri(o_str, "helm") && strstri(u_str, "helmet")) {
         copynchars(buf, u_str, (int) sizeof buf - 1);
-        (void) strsubst(buf, "helmet", "helm");
+        (void) strsubsti(buf, "helmet", "helm");
         return wishymatch(buf, o_str,  TRUE);
     } else if (strstri(o_str, "gauntlets") && strstri(u_str, "gloves")) {
         /* -3: room to replace shorter "gloves" with longer "gauntlets" */
         copynchars(buf, u_str, (int) sizeof buf - 1 - 3);
-        (void) strsubst(buf, "gloves", "gauntlets");
+        (void) strsubsti(buf, "gloves", "gauntlets");
         return wishymatch(buf, o_str, TRUE);
     } else if (!strncmp(o_str, detect_SP, sizeof detect_SP - 1)) {
         /* check for "detect <foo>" vs "<foo> detection" */
@@ -5174,7 +5199,7 @@ static const struct wand_spellings {
     { "挖掘", WAN_DIGGING },
     { "魔法飞弹", WAN_MAGIC_MISSILE },
     { "火", WAN_FIRE },
-    { "寒冷", WAN_COLD },
+    { "寒冰", WAN_COLD },
     { "沉睡", WAN_SLEEP },
     { "死亡", WAN_DEATH },
     { "闪电", WAN_LIGHTNING },
@@ -5409,8 +5434,9 @@ wizterrainwish(struct _readobjnam_data *d)
                   tname);
         } else {
             pline("生成%s失败.", an(tname));
+            return &pseudoobj[pseudo_failedterrain];
         }
-        return &hands_obj;
+        return &pseudoobj[pseudo_terrain];
     }
 
     /* furniture and terrain (use at your own risk; can clobber stairs
@@ -5746,10 +5772,9 @@ wizterrainwish(struct _readobjnam_data *d)
            while in xorn form and replacing solid stone with furniture) */
         switch_terrain();
     }
-    if (madeterrain || badterrain)
-        return &hands_obj;
-
-    return (struct obj *) 0;
+    return (madeterrain)  ? &pseudoobj[pseudo_terrain]
+           : (badterrain) ? &pseudoobj[pseudo_failedterrain]
+                          : (struct obj *) 0;
 }
 
 /* message common to several wizterrainwish() results */
@@ -8255,13 +8280,16 @@ readobjenam_postparse3(struct _readobjnam_data *d)
 }
 #endif /*冗余*/
 
-
 /*
  * Return something wished for.  Specifying a null pointer for
  * the user request string results in a random object.  Otherwise,
  * if asking explicitly for "nothing" (or "nil") return no_wish;
- * if not an object return &hands_obj; if an error (no matching object),
- * return null.
+ * if not an object return:
+ *     &pseudoobj[pseudo_nothing] if explicit nothing;
+ *     &pseudoobj[pseudo_terrain]  if terrain;
+ *     &pseudoobj[pseudo_failedwish] if failed on wish attempt;
+ *     &pseudoobj[pseudo_failedterrain] if failed on trap attempt;
+ * if an error (no matching object), return null.
  */
 struct obj *
 readobjnam(char *bp, struct obj *no_wish)
@@ -8576,7 +8604,7 @@ readobjnam(char *bp, struct obj *no_wish)
                     d.mntmp = genus(d.mntmp, 1);
                 set_corpsenm(d.otmp, d.mntmp);
             }
-            if (d.zombify && zombie_form(&mons[d.mntmp])) {
+            if (d.zombify && zombie_form(&mons[d.mntmp]) != NON_PM) {
                 (void) start_timer(rn1(5, 10), TIMER_OBJECT,
                                    ZOMBIFY_MON, obj_to_any(d.otmp));
             }
@@ -8731,9 +8759,10 @@ readobjnam(char *bp, struct obj *no_wish)
          || (d.otmp->oartifact && rn2(nartifact_exist()) > 1)) && !wizard) {
         artifact_exists(d.otmp, safe_oname(d.otmp), FALSE, ONAME_NO_FLAGS);
         obfree(d.otmp, (struct obj *) 0);
-        d.otmp = &hands_obj;
-        pline("片刻间, 你感觉到%s到了你的%s里, 但它随机消失了!",
+        d.otmp = &pseudoobj[pseudo_failedwish];
+        pline("片刻间, 你感觉到%s到了你的%s里, 但它随即消失了!",
               something, makeplural(body_part(HAND)));
+        u.uconduct.failed_wishes++;
         return d.otmp;
     }
 

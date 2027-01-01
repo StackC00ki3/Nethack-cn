@@ -1,4 +1,4 @@
-/* NetHack 5.0	pager.c	$NHDT-Date: 1781973061 2026/06/20 16:31:01 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.302 $ */
+/* $NHDT-Header: NetHack 5.0 pager.c 2026/06/20_22:26:43 NetHack-5.0:1.304 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Robert Patrick Rankin, 2018. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -1780,12 +1780,23 @@ do_screen_description(
             if (look_buf[0] != '\0')
                 *firstmatch = look_buf;
             if (*(*firstmatch)) {
-                Sprintf(temp_buf, " (%s", *firstmatch);
+                Snprintf(temp_buf, sizeof temp_buf, " (%s", *firstmatch);
                 (void) add_quoted_engraving(cc.x, cc.y, temp_buf, FALSE);
+                {
+                    /* a long engraving can fill temp_buf; leave room for
+                       ')' within what out_str can still take */
+                    int room = BUFSZ - 2 - (int) strlen(out_str);
+
+                    if ((int) strlen(temp_buf) > room)
+                        temp_buf[max(room, 0)] = '\0';
+                }
                 Strcat(temp_buf, ")");
                 (void) strncat(out_str, temp_buf,
                                BUFSZ - strlen(out_str) - 1);
-                found = 1; /* we have something to look up */
+#ifdef __POWERPC__
+		out_str[BUFSZ - 1] = '\0';
+#endif
+		found = 1; /* we have something to look up */
             }
             if (monbuf[0]) {
                 Snprintf(temp_buf, sizeof temp_buf, " [seen: %s]", monbuf);

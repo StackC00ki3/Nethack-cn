@@ -1,4 +1,4 @@
-/* NetHack 5.0	apply.c	$NHDT-Date: 1781973040 2026/06/20 16:30:40 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.482 $ */
+/* $NHDT-Header: NetHack 5.0 apply.c 2026/06/20_16:30:40 NetHack-5.0:1.486 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Robert Patrick Rankin, 2012. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -1616,8 +1616,8 @@ catch_lit(struct obj *obj)
             check_unpaid(obj);
             SetVoice(shkp, 0, 80, 0);
             verbalize("那是%s%s另外的费用, 当然.",
-                      yname(obj),
-                      (obj->quan == 1L) ? "它本身" : "它们本身");
+                      my_your_name(obj),
+                      "本身");
             bill_dummy_object(obj);
         }
         begin_burn(obj, FALSE);
@@ -1715,7 +1715,21 @@ light_cocktail(struct obj **optr)
     }
 
     if (obj->lamplit) {
-        You("熄灭了点着的药水.");
+        char quanbuf[BUFSZ];
+        /*
+         * You can't easily light multiple potions of oil
+         * in your inventory as a group because they will
+         * split off from the main group as they are lit.
+         * However, multiple potions on the floor can be
+         * lit by fire and remain in a group, which you
+         * can then pick up.
+         */
+        quanbuf[0] = '\0';
+        if (obj->quan > 1L)
+            Snprintf(quanbuf, sizeof quanbuf, "%ld瓶", obj->quan);
+        You("熄灭了%s点着的药水.",
+            obj->quan > 1L ? quanbuf : ""
+            );
         end_burn(obj, TRUE);
         /*
          * Free & add to re-merge potion.  This will average the
@@ -2082,7 +2096,7 @@ jump(int magic) /* 0=Physical, otherwise skill level */
             case TT_BEARTRAP:
                 side = rn2(3) ? LEFT_SIDE : RIGHT_SIDE;
                 You("把自己扯出了捕兽夹! 哎哟!");
-                losehp(Maybe_Half_Phys(rnd(10)), "跳出捕兽夹",
+                losehp(Maybe_Adjust_Phys(rnd(10), BEARTRAP), "跳出捕兽夹",
                        KILLED_BY);
                 set_wounded_legs(side, rn1(1000, 500));
                 break;
@@ -2634,7 +2648,7 @@ use_grease(struct obj *obj)
         consume_obj_charge(obj, TRUE);
 
         oldglib = (int) (Glib & TIMEOUT);
-        if (otmp != &hands_obj) {
+        if (!Is_pseudoobj(otmp)) {
             You("用一层厚油脂覆盖了%s.", yname(otmp));
             otmp->greased = 1;
             if (obj->cursed && !nohands(gy.youmonst.data)) {
@@ -3062,7 +3076,7 @@ use_whip(struct obj *obj)
             dam = 1;
         You("用你的牛鞭打中了你的%s.", body_part(FOOT));
         Sprintf(buf, "用%s的牛鞭打中了%s自己", uhim(), uhis());
-        losehp(Maybe_Half_Phys(dam), buf, NO_KILLER_PREFIX);
+        losehp(Maybe_Adjust_Phys(dam, BULLWHIP), buf, NO_KILLER_PREFIX);
         return ECMD_TIME;
 
     } else if ((Fumbling || Glib) && !rn2(5)) {
@@ -3197,7 +3211,7 @@ use_whip(struct obj *obj)
 
                         dam = dmgval(otmp, &gy.youmonst);
                         hitvalu = 8 + otmp->spe;
-                        hitu = thitu(hitvalu, Maybe_Half_Phys(dam),
+                        hitu = thitu(hitvalu, Maybe_Adjust_Phys(dam, otmp->otyp),
                                      &otmp, (char *) 0);
                         if (hitu) {
                             pline_The("%s hits you as you try to snatch it!",
@@ -3631,12 +3645,17 @@ use_royal_jelly(struct obj **optr)
     /* right now you can rub one royal jelly on an entire stack of eggs */
     eobj = getobj("把蜂王浆涂到什么上面", jelly_ok, GETOBJ_PROMPT);
     if (!eobj) {
+        /* for split_it, unsplitobj() requires that obj be in invent;
+           for !split_it, obj was a single object; in both casea we want
+           to avoid merge since there might be some other inventory slot
+           containing jelly;
+           freeinv() updated perm_inv, addinv_nomerge() will too, then for
+           the split_it case update it again so the original stack shows
+           original count and the temporarily unmerged one goes away */
+        addinv_nomerge(obj);
         if (splitit) {
             (void) unsplitobj(obj);
             update_inventory(); /* freeinv() updated perminv w/ obj omitted */
-        } else {
-            /* this lump was already separate; pervent merge */
-            addinv_nomerge(obj); /* put unused lump back; updates perminv */
         }
         return ECMD_CANCEL;
     }
@@ -3863,7 +3882,7 @@ use_grapple(struct obj *obj)
     default: /* Yourself (oops!) */
         if (P_SKILL(typ) <= P_BASIC) {
             You("钩住了你自己!");
-            losehp(Maybe_Half_Phys(rn1(10, 10)), "爪钩",
+            losehp(Maybe_Adjust_Phys(rn1(10, 10), obj->otyp), "爪钩",
                    KILLED_BY);
             return ECMD_TIME;
         }
@@ -4123,7 +4142,8 @@ do_break_wand(struct obj *obj)
             damage = zapyourself(obj, FALSE);
             if (damage) {
                 Sprintf(buf, "因弄断魔杖而杀死了%s自己", uhim());
-                losehp(Maybe_Half_Phys(damage), buf, NO_KILLER_PREFIX);
+                losehp(Maybe_Adjust_Phys(damage, STRANGE_OBJECT), buf,
+                       NO_KILLER_PREFIX);
             }
             if (disp.botl)
                 bot(); /* blindness */

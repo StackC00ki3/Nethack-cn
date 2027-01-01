@@ -1,4 +1,4 @@
-/* NetHack 5.0	unixunix.c	$NHDT-Date: 1778886716 2026/05/15 15:11:56 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.48 $ */
+/* $NHDT-Header: NetHack 5.0 unixunix.c 2026/05/15_20:40:34 NetHack-5.0:1.52 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Kenneth Lorber, Kensington, Maryland, 2015. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -359,7 +359,7 @@ dosh(void)
         else
             (void) execl("/bin/sh", "sh", (char *) 0);
         raw_print("sh: 无法执行.");
-        exit(EXIT_FAILURE);
+        _exit(EXIT_FAILURE); /* forked child */
     }
     return 0;
 }
@@ -382,8 +382,9 @@ child(int wt)
 #ifdef CHDIR
         const char *home = getenv("HOME");
 #endif
-        (void) setgid(getgid());
-        (void) setuid(getuid());
+        if (!nh_surrender_privs()) {
+            _exit(EXIT_FAILURE);  /* no atexit/window-port teardown */
+        }
 #ifdef CHDIR
         if (home)
             (void) chdir(home);

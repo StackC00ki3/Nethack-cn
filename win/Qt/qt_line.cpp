@@ -1,3 +1,4 @@
+// $NHDT-Header: NetHack 5.0 qt_line.cpp 2021/12/30_19:29:03 NetHack-5.0:1.8 $
 // Copyright (c) Warwick Allison, 1999.
 // Qt4 conversion copyright (c) Ray Chason, 2012-2014.
 // NetHack may be freely redistributed.  See license for details.
@@ -11,26 +12,26 @@ extern "C" {
 #include "qt_pre.h"
 #include <QtGui/QtGui>
 #if QT_VERSION >= 0x050000
-#include <QtWidgets/QtWidgets>
+# include <QtWidgets/QtWidgets>
 #endif
 #include "qt_post.h"
 #include "qt_line.h"
 
 namespace nethack_qt_ {
 
-NetHackQtLineEdit::NetHackQtLineEdit() :
-    QLineEdit(0)
+NetHackQtLineEdit::NetHackQtLineEdit() : QLineEdit(0)
 {
 }
 
-NetHackQtLineEdit::NetHackQtLineEdit(QWidget* parent, const char* name UNUSED) :
-    QLineEdit(parent)
+NetHackQtLineEdit::NetHackQtLineEdit(QWidget *parent, const char *name UNUSED)
+    : QLineEdit(parent)
 {
 }
 
-void NetHackQtLineEdit::fakeEvent(int key, int ascii, Qt::KeyboardModifiers state)
+void
+NetHackQtLineEdit::fakeEvent(int key, int ascii, Qt::KeyboardModifiers state)
 {
-    QKeyEvent fake(QEvent::KeyPress,key,state,QChar(ascii));
+    QKeyEvent fake(QEvent::KeyPress, key, state, QChar(ascii));
     keyPressEvent(&fake);
 }
 

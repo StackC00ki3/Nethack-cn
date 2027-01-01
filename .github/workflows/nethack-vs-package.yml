@@ -28,8 +28,38 @@ env:
   LINUX_BUILD_SCRIPT: |
     set -eu
 
-    apt-get update -qq
-    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+    # —— 解析器自检（目前只有 i386 容器一直挂在这一步）——
+    echo "== arch =="; uname -m; dpkg --print-architecture 2>/dev/null || true
+    echo "== binfmt =="; ls /proc/sys/fs/binfmt_misc/ 2>/dev/null || echo "(无 binfmt_misc)"
+    echo "== resolv.conf =="; cat /etc/resolv.conf 2>/dev/null || true
+    echo "== nsswitch =="; cat /etc/nsswitch.conf 2>/dev/null || echo "(无 nsswitch.conf)"
+    if getent hosts deb.debian.org; then
+      echo "DNS ok（默认解析器）"
+    else
+      echo "默认解析器不可用，改试公共 DNS"
+      if printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' > /etc/resolv.conf 2>/dev/null; then
+        echo "已改写 /etc/resolv.conf"
+      else
+        echo "/etc/resolv.conf 不可写"
+      fi
+      getent hosts deb.debian.org || echo "公共 DNS 也解析失败"
+    fi
+
+    # Docker 的内嵌 DNS（127.0.0.11）偶发解析失败，会让 apt 连索引都拉不到
+    # （表现为 "Temporary failure resolving 'deb.debian.org'"，apt 退出码 100）。
+    # 这里重试 3 次，单次下载再加 Acquire::Retries，绕开瞬时抖动。
+    i=0
+    until apt-get -o Acquire::Retries=5 update -qq; do
+      i=$((i + 1))
+      if [ "$i" -ge 3 ]; then
+        echo "apt-get update 连续失败 $i 次，放弃"
+        exit 1
+      fi
+      echo "apt-get update 失败，第 $i 次重试..."
+      sleep $((i * 5))
+    done
+    DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=5 install -y -qq \
+      --no-install-recommends \
       build-essential groff libncurses-dev pkg-config curl ca-certificates git
 
     git config --global --add safe.directory /src
@@ -139,27 +169,40 @@ jobs:
         run: |
           if [ "${{ matrix.orthography }}" = "s" ]; then
             echo "Original, skip converting"
-          elif [ "${{ matrix.orthography }}" = "tg" ]; then
-            echo "Using orthography: ${{ matrix.orthography }}"
-            cat ./kanjifiles.txt
-            cat ./kanjifiles.txt | tr -d '\r' | while read -r file; do
-              echo "Converting: $file"
-              ./opencc/bin/opencc.exe -c "./opencc-tonggui/opencc/s2tg.json" -i "$file" -o "$file" --in-place
-            done
+            exit 0
+          fi
+          if [ "${{ matrix.orthography }}" = "tg" ]; then
+            CONFIG="./opencc-tonggui/opencc/s2tg.json"
           else
-            echo "Using orthography: ${{ matrix.orthography }}"
-            cat ./kanjifiles.txt
-            cat ./kanjifiles.txt | tr -d '\r' | while read -r file; do
-              echo "Converting: $file"
-              ./opencc/bin/opencc.exe -c "s2${{ matrix.orthography }}.json" -i "$file" -o "$file" --in-place
-            done
+            CONFIG="s2${{ matrix.orthography }}.json"
+          fi
+          echo "Using orthography: ${{ matrix.orthography }} ($CONFIG)"
+          cat ./kanjifiles.txt
+          failed=0
+          # 逐个文件转换：先写临时文件再替换，避免中途失败把源文件写坏。
+          # 单个文件失败不中断后面的文件，循环结束后统一报错退出。
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            echo "Converting: $file"
+            if ./opencc/bin/opencc.exe -c "$CONFIG" -i "$file" -o "$file.converted" \
+               && mv -f "$file.converted" "$file"; then
+              :
+            else
+              echo "::error file=$file::opencc 转换失败（配置 $CONFIG）"
+              rm -f "$file.converted"
+              failed=1
+            fi
+          done < ./kanjifiles.txt
+          if [ "$failed" -ne 0 ]; then
+            echo "有文件转换失败，见上面的 error 注释。"
+            exit 1
           fi
 
       - name: Package (Converted) Source Code
         shell: bash
         run: |
           mkdir -p "$PACKAGE_DIR"
-          7z a "$PACKAGE_DIR/NetHack-cn-src-${{ matrix.orthography }}.zip" . '-xr!.git' '-xr!.github' '-xr!opencc' '-xr!opencc-tonggui' '-xr!vspackage'
+          7z a "$PACKAGE_DIR/NetHack-cn-src-${{ matrix.orthography }}.zip" . '-xr!.git' '-xr!.github' '-xr!opencc' '-xr!opencc-tonggui' '-xr!vspackage' '-xr!kanjifiles.txt'
 
       - name: Build Visual Studio solution
         env:
@@ -235,16 +278,31 @@ jobs:
           fi
           echo "Using orthography: ${{ matrix.orthography }} ($CONFIG)"
           cat ./kanjifiles.txt
-          cat ./kanjifiles.txt | tr -d '\r' | while read -r file; do
+          failed=0
+          # distro opencc 没有 --in-place：先写临时文件，成功后再替换。
+          # 单个文件失败不中断后面的文件，循环结束后统一报错退出。
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
             echo "Converting: $file"
-            # distro opencc has no --in-place; write to a temp file first
-            opencc -c "$CONFIG" -i "$file" -o "$file.converted" \
-              && mv -f "$file.converted" "$file"
-          done
+            if opencc -c "$CONFIG" -i "$file" -o "$file.converted" \
+               && mv -f "$file.converted" "$file"; then
+              :
+            else
+              echo "::error file=$file::opencc 转换失败（配置 $CONFIG）"
+              rm -f "$file.converted"
+              failed=1
+            fi
+          done < ./kanjifiles.txt
+          if [ "$failed" -ne 0 ]; then
+            echo "有文件转换失败，见上面的 error 注释。"
+            exit 1
+          fi
 
       - name: Build NetHack in debian:12 container
         run: |
-          docker run --rm --platform linux/${{ matrix.arch }} \
+          # --network host：绕开 Docker 的嵌入式 DNS（127.0.0.11），直接用 runner 的
+          # resolv.conf；这个构建只需要出站，不发布端口。
+          docker run --rm --network host --platform linux/${{ matrix.arch }} \
             -v "${{ github.workspace }}:/src" -w /src \
             -e VARIANT_ARCH=${{ matrix.arch }} \
             -e VARIANT_LIBC=${{ matrix.libc }} \

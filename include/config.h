@@ -1,4 +1,4 @@
-﻿/* NetHack 5.0	config.h	$NHDT-Date: 1710344316 2024/03/13 15:38:36 $  $NHDT-Branch: keni-staticfn $:$NHDT-Revision: 1.188 $ */
+﻿/* $NHDT-Header: NetHack 5.0 config.h 2026/09/30_14:47:34 NetHack-5.0:1.212 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Robert Patrick Rankin, 2016. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -96,7 +96,7 @@
 
 #ifdef QT_GRAPHICS
 #ifndef DEFAULT_WC_TILED_MAP
-#define DEFAULT_WC_TILED_MAP /* Default to tiles if users doesn't request
+#define DEFAULT_WC_TILED_MAP /* Default to tiles if user doesn't request
                               * wc_ascii_map */
 #endif
 #ifndef USE_XPM
@@ -397,6 +397,16 @@
 #ifndef COMPRESS
 /* # define ZLIB_COMP */            /* ZLIB for compression */
 #endif
+
+
+/*
+ *      SAVECONFIG.
+ *      include the ability to select an option to save your current
+ *      config settings out to a config file.
+ *      Update for 5.0.1: Changes were made for 5.0.1 that should make this
+ *      much safer to enable now, but it is left out by default.
+ */
+/* #define SAVECONFIG */     /* Be aware of security implications of write */
 
 /*
  *      Data librarian.  Defining DLB places most of the support files into

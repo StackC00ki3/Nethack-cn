@@ -1,4 +1,4 @@
-/* NetHack 5.0	botl.c	$NHDT-Date: 1781973042 2026/06/20 16:30:42 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.286 $ */
+/* $NHDT-Header: NetHack 5.0 botl.c 2026/06/20_16:30:42 NetHack-5.0:1.289 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Michael Allison, 2006. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -260,7 +260,7 @@ do_statusline2(void)
 void
 bot(void)
 {
-    if (gb.bot_disabled)
+    if (gb.bot_disabled || !program_state.something_worth_saving)
         return;
     /* dosave() flags completion by setting u.uhp to -1; suppress_map_output()
        covers program_state.restoring and is used for status as well as map */
@@ -785,11 +785,6 @@ static struct istat_s initblstats[MAXBLSTATS] = {
     INIT_BLSTAT("dungeon-level", "%s", ANY_STR, MAXVALWIDTH, BL_LEVELDESC),
     INIT_BLSTATP("experience", "/%s", ANY_LONG, 30, BL_EXP, BL_EXP),
     INIT_BLSTAT("condition", "%s", ANY_MASK32, 0, BL_CONDITION),
-    /* optional; once set it doesn't change unless 'showvers' option is
-       toggled or player modifies the 'versinfo' option;
-       available mostly for screenshots or someone looking over shoulder;
-       blstat[][BL_VERS] is actually an int copy of flags.versinfo (0...7) */
-    INIT_BLSTAT("version", " %s", ANY_STR, MAXVALWIDTH, BL_VERS),
     /* weapon and armor are constructed strings with no particular numeric
        equivalent */
     INIT_BLSTAT("weapon", " %s", ANY_STR, 20, BL_WEAPON),
@@ -799,6 +794,11 @@ static struct istat_s initblstats[MAXBLSTATS] = {
        isn't useful; using type 'string' allows highlighting based on text
        matching which is potentially useful */
     INIT_BLSTAT("terrain", " %s", ANY_STR, 20, BL_TERRAIN),
+    /* optional; once set it doesn't change unless 'showvers' option is
+       toggled or player modifies the 'versinfo' option;
+       available mostly for screenshots or someone looking over shoulder;
+       blstat[][BL_VERS] is actually an int copy of flags.versinfo (0...7) */
+    INIT_BLSTAT("version", " %s", ANY_STR, MAXVALWIDTH, BL_VERS),
 };
 
 #undef INIT_BLSTATP
@@ -2788,13 +2788,18 @@ boolean
 parse_status_hl1(char *op, boolean from_configfile)
 {
 #define MAX_THRESH 21
-    char hsbuf[MAX_THRESH][QBUFSZ];
+    /* one extra row that is never written and so always empty:
+       parse_status_hl2() and parse_condition() walk s[] until an empty
+       field and also look one past the current one, so a line that fills
+       all MAX_THRESH fields must still be followed by an empty row, or they
+       read -- and Strcpy() into a BUFSZ stack buffer -- past the array */
+    char hsbuf[MAX_THRESH + 1][QBUFSZ];
     boolean rslt, badopt = FALSE;
     int i, fldnum, ccount = 0;
     char c;
 
     fldnum = 0;
-    for (i = 0; i < MAX_THRESH; ++i) {
+    for (i = 0; i <= MAX_THRESH; ++i) {
         hsbuf[i][0] = '\0';
     }
     while (*op && fldnum < MAX_THRESH && ccount < (QBUFSZ - 2)) {
@@ -2814,7 +2819,7 @@ parse_status_hl1(char *op, boolean from_configfile)
                     break;
                 }
             }
-            for (i = 0; i < MAX_THRESH; ++i) {
+            for (i = 0; i <= MAX_THRESH; ++i) {
                 hsbuf[i][0] = '\0';
             }
             fldnum = 0;
@@ -4497,7 +4502,9 @@ choose_value:
 choose_color:
     clr = query_color(colorqry, NO_COLOR);
     if (clr == -1) {
-        if (behavior != BL_TH_ALWAYS_HILITE)
+        if (behavior == BL_TH_VAL_PERCENTAGE
+            || behavior == BL_TH_VAL_ABSOLUTE
+            || (behavior == BL_TH_UPDOWN && initblstats[fld].anytype != ANY_STR))
             goto choose_value;
         else
             goto choose_behavior;
@@ -4679,7 +4686,7 @@ status_hilite_menu_fld(int fld)
         any = cg.zeroany;
         any.a_int = -1;
         add_menu(tmpwin, &nul_glyphinfo, &any, 'X', 0, ATR_NONE, clr,
-                 "移除选中的突出显示项", MENU_ITEMFLAGS_NONE);
+                 "移除选中的突出显示项", MENU_ITEMFLAGS_SKIPINVERT);
     }
 
 #ifndef SCORE_ON_BOTL
@@ -4694,8 +4701,8 @@ status_hilite_menu_fld(int fld)
     {
         any = cg.zeroany;
         any.a_int = -2;
-        add_menu(tmpwin, &nul_glyphinfo, &any, 'Z', 0, ATR_NONE, clr,
-                 "添加新的突出显示规则", MENU_ITEMFLAGS_NONE);
+        add_menu(tmpwin, &nul_glyphinfo, &any, 'Z', 0, ATR_NONE,
+                 clr, "添加新的突出显示规则", MENU_ITEMFLAGS_SKIPINVERT);
     }
 
     Sprintf(buf, "当前 %s 突出显示: ", fldname_ui[fld]);

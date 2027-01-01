@@ -1,7 +1,8 @@
-#	NetHack Makefile (VMS) - for utility programs.
-#	NetHack 5.0	Makefile.utl	$NHDT-Date: 1609347482 2020/12/30 16:58:02 $	$NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.20 $
+# $NHDT-Header: NetHack 5.0 Makefile.utl 2026/04/26_14:47:48 NetHack-5.0:1.25 $
 # Copyright (c) 2011 by Robert Patrick Rankin
 # NetHack may be freely redistributed.  See license for details.
+
+# NetHack Makefile (VMS) - for utility programs.
 
 #  Copy this file to [.util]Makefile. and then edit it as needed.
 #  The default configuration is for building with DEC C (aka Compaq C).
@@ -74,7 +75,7 @@ MAKEOBJS = makedefs.obj,$(NAMEOBJ1)
 RECOVOBJS = recover.obj
 
 # object files for dlb utility
-DLBOBJS = dlb_main.obj,panic.obj,$(SRC)alloc.obj,$(SRC)dlb.obj
+DLBOBJS = dlb_main.obj,panic.obj,$(SRC)alloc.obj,$(SRC)hackperm.obj,$(SRC)dlb.obj
 
 
 #	fake target
@@ -149,8 +150,8 @@ TXT2PPM    = $(UTL)txt2ppm.exe;
 TILE2X11   = $(UTL)tile2x11.exe;
 TILEUTILS  = $(TILEMAP),$(GIF2TXT),$(TXT2PPM),$(TILE2X11)
 TEXTIO	   = $(UTL)tiletxt.obj,tiletext.obj,$(NAMEOBJS),$(SRC)vmsmisc.obj
-GIFREADERS = gifread.obj,panic.obj,$(SRC)alloc.obj
-PPMWRITERS = ppmwrite.obj,panic.obj,$(SRC)alloc.obj
+GIFREADERS = gifread.obj,panic.obj,$(SRC)alloc.obj,$(SRC)hackperm.obj
+PPMWRITERS = ppmwrite.obj,panic.obj,$(SRC)alloc.obj,$(SRC)hackperm.obj
 
 tileutils : $(TILEUTILS)
 	@ $(NOOP)
@@ -187,6 +188,11 @@ tile2x11.obj : $(HACK_H) $(INC)tile.h $(INC)tile2x11.h $(WINX11)tile2x11.c
 $(SRC)alloc.obj : $(SRC)alloc.c $(CONFIG_H)
 	$(CD) $(SRC)
 	$(MAKE)$(MAKEFLAGS) alloc.obj
+      @ $(CD) $(UTL)
+
+$(SRC)hackperm.obj : $(SRC)hackperm.c $(CONFIG_H)
+	$(CD) $(SRC)
+	$(MAKE)$(MAKEFLAGS) hackperm.obj
       @ $(CD) $(UTL)
 
 $(SRC)monst.obj : $(SRC)monst.c $(CONFIG_H)

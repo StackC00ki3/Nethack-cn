@@ -1,4 +1,4 @@
-/* NetHack 5.0	invent.c	$NHDT-Date: 1781973052 2026/06/20 16:30:52 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.563 $ */
+/* $NHDT-Header: NetHack 5.0 invent.c 2026/06/20 16:30:52 NetHack-5.0:1.569 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Derek S. Ray, 2015. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -39,6 +39,7 @@ staticfn int adjust_gold_ok(struct obj *);
 staticfn int doorganize_core(struct obj *);
 staticfn char obj_to_let(struct obj *);
 staticfn int dispinv_with_action(char *, boolean, const char *);
+staticfn boolean splitting_obj_exception(struct obj *, struct obj *) NONNULLPTRS;
 
 /* enum and structs are defined in wintype.h */
 static win_request_info wri_info;
@@ -311,6 +312,7 @@ loot_xname(struct obj *obj)
     struct obj saveo;
     boolean save_debug;
     char *res, *save_oname;
+    int save_worth_saving = program_state.something_worth_saving;
 
     /*
      * Deal with things that xname() includes as a prefix.  We don't
@@ -353,7 +355,12 @@ loot_xname(struct obj *obj)
 
     if (save_debug) {
         flags.debug = TRUE;
-        program_state.something_worth_saving = 1;
+        /* something_worth_saving is probably True during play but False
+           during end of game disclosure; in 5.0.0 and .1, this was
+           unconditionally setting it to 1; that would re-enable status
+           highlight updaring and potentionally turn a subsequent panic
+           save file into a seemingly normal one */
+        program_state.something_worth_saving = save_worth_saving;
     }
     /* restore the object */
     if (obj->oclass == POTION_CLASS) {
@@ -630,9 +637,15 @@ sortloot(
 
     /* do the sort; if no sorting is requested, we'll just return
        a sortloot_item array reflecting the current ordering */
-    if (mode && n > 1) {
+    if (mode) {
         gs.sortlootmode = mode; /* extra input for sortloot_cmp() */
-        qsort((genericptr_t) sliarray, n, sizeof *sliarray, sortloot_cmp);
+        if (n > 1) {
+            qsort((genericptr_t) sliarray, n, sizeof *sliarray, sortloot_cmp);
+        } else if (n == 1 && (mode & SORTLOOT_INUSE) != 0) {
+            /* only one item so no sorting needed, but '*' needs the single
+               item to be classified in order to display its header line */
+            inuse_classify(&sliarray[0], sliarray[0].obj);
+        }
         gs.sortlootmode = 0; /* reset static mode flags */
         /* if sortloot_cmp formatted any objects, discard their strings now */
         for (i = 0; i < n; ++i)
@@ -1072,7 +1085,6 @@ addinv_core0(
     if (Has_contents(obj))
         picked_container(obj); /* clear no_charge */
     obj_was_thrown = (obj->how_lost == LOST_THROWN);
-    obj->how_lost = LOST_NONE;
 
     if (gl.loot_reset_justpicked) {
         gl.loot_reset_justpicked = FALSE;
@@ -1139,6 +1151,7 @@ addinv_core0(
         && (throwing_weapon(obj) || is_ammo(obj)))
         setuqwep(obj);
  added:
+    obj->how_lost = LOST_NONE; /* after merged(), which looks at it */
     obj->pickup_prev = 1;
     addinv_core2(obj); /* handle extrinsics conferred by carrying obj */
     carry_obj_effects(obj); /* carrying affects the obj */
@@ -1739,14 +1752,14 @@ getobj_hands_txt(const char *action, char *qbuf)
  * getobj returns:
  *      struct obj *xxx:        object to do something with.
  *      (struct obj *) 0        error return: no object.
- *      &hands_obj              explicitly no object (as in w-).
+ *      &pseudoobj[pseudo_hands]  explicitly no object (as in w-).
  * The obj_ok callback should not have side effects (apart from
  * abnormal-behavior things like impossible calls); it can be called multiple
  * times on the same object during the execution of this function.
  * Callbacks' argument is either a valid object pointer or a null pointer,
  * which represents the validity of doing that action on HANDS_SYM. getobj
- * won't call it with &hands_obj, so its behavior can be undefined in that
- * case.
+ * won't call it with &pseudoobj[pseudo_hands], so its behavior can be
+ * undefined in that case.
  */
 struct obj *
 getobj(
@@ -1756,7 +1769,7 @@ getobj(
 {
     struct obj *otmp;
     char ilet = 0;
-    char buf[BUFSZ], qbuf[QBUFSZ];
+    char buf[BUFSZ], qbuf[QBUFSZ], contbuf[QBUFSZ];
     char lets[BUFSZ], altlets[BUFSZ];
     int suggested = 0;
     char *bp = buf, *ap = altlets;
@@ -1771,6 +1784,7 @@ getobj(
     boolean cntgiven = FALSE;
     boolean msggiven = FALSE;
     boolean oneloop = FALSE;
+    boolean prompt_fixup = (gc.current_container && !strcmp(word, "stash"));
     Loot *sortedinvent, *srtinv;
     struct _cmd_queue cq, *cmdq;
     boolean need_more_cq = FALSE;
@@ -1791,7 +1805,7 @@ getobj(
                     /* check whether the hands/self choice is suitable */
                     v = (*obj_ok)((struct obj *) 0);
                     if (v == GETOBJ_SUGGEST || v == GETOBJ_DOWNPLAY)
-                        otmp = &hands_obj;
+                        otmp = &pseudoobj[pseudo_hands];
                 } else {
                     /* there could be more than one match if key is '#';
                        take first one which passes the obj_ok callback */
@@ -1915,10 +1929,26 @@ getobj(
         You("没有%s可以%s的东西.", inaccess ? "别的" : "", strsubst(wordbuf, "什么", ""));
         return (struct obj *) 0;
     }
+    /* when stashing into a container, name it in the prompt */
+    contbuf[0] = '\0';
+    if (prompt_fixup) {
+        char stash_sfx[QBUFSZ];
+
+        if (flags.menu_style != MENU_TRADITIONAL)
+            Strcpy(stash_sfx, "里? ");
+        else
+            Sprintf(stash_sfx, "里? [%s或?*]", buf);
+
+        (void) safe_qbuf(contbuf, "你想要把什么放入", stash_sfx,
+                         gc.current_container, doname, ansimpleoname, "它");
+    }
     for (;;) {
         cnt = 0L;
         cntgiven = FALSE;
-        Sprintf(qbuf, "你想要%s?", word);
+        if (*contbuf)
+            Strcpy(qbuf, contbuf);
+        else
+            Sprintf(qbuf, "你想要%s?", word);
         if (gi.in_doagain) {
             ilet = readchar();
         } else if (iflags.force_invmenu) {
@@ -1932,8 +1962,10 @@ getobj(
         } else {
             if (!buf[0])
                 Strcat(qbuf, " [*]");
-            else
-                Sprintf(eos(qbuf), " [%s或?*]", buf);
+            else if (!prompt_fixup)
+                /* "stash" has already appended choices with safe_qbuf() */
+                Snprintf(eos(qbuf), sizeof qbuf - strlen(qbuf),
+                         " [%s或?*]", buf);
             ilet = yn_function(qbuf, (char *) 0, '\0', FALSE);
         }
         if (digit(ilet)) {
@@ -1957,7 +1989,7 @@ getobj(
         if (ilet == HANDS_SYM) { /* '-' */
             if (!allownone)
                 mime_action(word);
-            return (allownone ? &hands_obj : (struct obj *) 0);
+            return (allownone ? &pseudoobj[pseudo_hands] : (struct obj *) 0);
         }
  redo_menu:
         /* since gold is now kept in inventory, we need to do processing for
@@ -1972,9 +2004,13 @@ getobj(
                 allowed_choices = altlets;
 
             menuquery[0] = qbuf[0] = '\0';
-            if (iflags.force_invmenu)
-                Snprintf(menuquery, sizeof menuquery,
-                         "你想要%s?", word);
+            if (iflags.force_invmenu) {
+                if (*contbuf)
+                    Strcpy(menuquery, contbuf);
+                else
+                    Snprintf(menuquery, sizeof menuquery,
+                             "你想要%s?", word);
+            }
             if (!allowed_choices || *allowed_choices == HANDS_SYM
                 || *buf == HANDS_SYM)
                 handsbuf = getobj_hands_txt(word, qbuf);
@@ -1987,7 +2023,7 @@ getobj(
                 continue;
             }
             if (ilet == HANDS_SYM)
-                return &hands_obj;
+                return &pseudoobj[pseudo_hands];
             if (ilet == '\033') {
                 if (flags.verbose)
                     pline1(Never_mind);
@@ -3122,7 +3158,7 @@ display_pickinv(
     Loot *sortedinvent, *srtinv;
     int8_t prevorderclass;
     boolean (*filter)(struct obj *) = (boolean (*)(OBJ_P)) 0;
-    boolean wizid = (wizard && iflags.override_ID), gotsomething = FALSE;
+    boolean wizid = (wizard && iflags.override_ID && !program_state.in_docrt), gotsomething = FALSE;
     int clr = NO_COLOR, menu_behavior = MENU_BEHAVE_STANDARD;
     boolean show_gold = TRUE, inuse_only = FALSE, skipped_gold = FALSE,
             doing_perm_invent = FALSE, save_flags_sortpack,
@@ -4503,8 +4539,10 @@ mergable(
             return FALSE;
     }
 
-    /* hatching eggs don't merge; ditto for revivable corpses */
-    if ((obj->otyp == EGG && (obj->timed || otmp->timed))
+    /* hatching eggs don't merge, with one exception;
+       revivable corpses don't merge */
+    if (((obj->otyp == EGG && (obj->timed || otmp->timed))
+         && !splitting_obj_exception(obj, otmp))
         || (obj->otyp == CORPSE && otmp->corpsenm >= LOW_PM
             && is_reviver(&mons[otmp->corpsenm])))
         return FALSE;
@@ -4560,6 +4598,22 @@ mergable(
         return FALSE;
 
     return TRUE;
+}
+
+staticfn boolean
+splitting_obj_exception(struct obj *obj, struct obj *otmp)
+{
+    if ((svc.context.objsplit.parent_oid != 0 && svc.context.objsplit.child_oid != 0)
+        && obj->otyp == EGG && (obj->timed || otmp->timed)) {
+        boolean obj_isparent = (obj->o_id == svc.context.objsplit.parent_oid),
+            obj_ischild = (obj->o_id == svc.context.objsplit.child_oid),
+            otmp_isparent = (otmp->o_id == svc.context.objsplit.parent_oid),
+            otmp_ischild = (otmp->o_id == svc.context.objsplit.child_oid);
+
+        if ((obj_isparent && otmp_ischild) || (obj_ischild && otmp_isparent))
+            return TRUE;
+    }
+    return FALSE;
 }
 
 /* the #showgold command */
@@ -5700,9 +5754,9 @@ sync_perminvent(void)
                         destroy_nhwindow(WIN_INVEN), WIN_INVEN = WIN_ERR;
                     wport_id = WINDOWPORT(tty) ? "tty perm_invent"
                                                : "perm_invent";
-                    pline("%s could not be enabled.", wport_id);
-                    pline("%s needs a terminal that is at least %dx%d, yours "
-                          "is %dx%d.",
+                    pline("%s无法启用.", wport_id);
+                    pline("%s需要的最小终端尺寸为%dx%d, 你的是"
+                          "%dx%d.",
                           wport_id, wri->tocore.needrows,
                           wri->tocore.needcols, wri->tocore.haverows,
                           wri->tocore.havecols);

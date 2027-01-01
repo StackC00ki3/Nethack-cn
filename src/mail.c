@@ -1,4 +1,4 @@
-/* NetHack 5.0	mail.c	$NHDT-Date: 1781973052 2026/06/20 16:30:52 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.80 $ */
+/* $NHDT-Header: NetHack 5.0 mail.c 2026/06/20_22:26:43 NetHack-5.0:1.82 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Pasi Kallinen, 2018. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -588,7 +588,7 @@ ckmailstatus(void)
 void
 read_simplemail(const char *mbox, boolean adminmsg)
 {
-    FILE *mb = fopen(mbox, "r");
+    FILE *mb = fopen_userfile(mbox, "r");
     char curline[128], *msg;
     boolean seen_one_already = FALSE;
 #ifdef SIMPLE_MAIL
@@ -668,10 +668,18 @@ read_simplemail(const char *mbox, boolean adminmsg)
     }
 #endif
     fclose(mb);
-    if (adminmsg)
+    if (adminmsg) {
         display_nhwindow(WIN_MESSAGE, TRUE);
-    else
-        unlink(mailbox);
+    } else {
+        struct nh_privs privs;
+
+        /* $MAIL could name any file, so don't let the player delete one that
+           only NetHack is supposed to be able to */
+        if (nh_drop_privs(&privs)) {
+            (void) unlink(mailbox);
+            nh_regain_privs(&privs);
+        }
+    }
     return;
  bail:
     /* bail out _professionally_ */
@@ -719,7 +727,7 @@ readmail(struct obj *otmp UNUSED)
 
     if (child(1)) {
         (void) execl(mr, mr, (char *) 0);
-        nh_terminate(EXIT_FAILURE);
+        _exit(EXIT_FAILURE); /* forked child */
     }
 #else
 #ifndef AMS /* AMS mailboxes are directories */

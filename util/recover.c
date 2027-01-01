@@ -1,4 +1,4 @@
-/* NetHack 5.0	recover.c	$NHDT-Date: 1687547437 2023/06/23 19:10:37 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.33 $ */
+/* $NHDT-Header: NetHack 5.0 recover.c 2026/06/20_22:26:43 NetHack-5.0:1.44 $ */
 /* Copyright (c) Janet Walz, 1992.                                */
 /* NetHack may be freely redistributed.  See license for details. */
 
@@ -41,6 +41,7 @@ int restore_savefile(char *);
 void set_levelfile_name(int);
 int open_levelfile(int);
 int create_savefile(void);
+extern boolean nh_surrender_privs(void);
 
 extern int get_critical_size_count(void);
 extern uchar cscbuf[];
@@ -122,16 +123,16 @@ main(int argc, char *argv[])
         }
         argno++;
     }
-#if defined(SECURE) && !defined(VMS)
     if (dir
 #ifdef HACKDIR
         && strcmp(dir, HACKDIR)
 #endif
             ) {
-        (void) setgid(getgid());
-        (void) setuid(getuid());
+        if (!nh_surrender_privs()) {
+            Fprintf(stderr, "%s: unable to give up permissions.\n", argv[0]);
+            exit(EXIT_FAILURE);
+        }
     }
-#endif /* SECURE && !VMS */
 
 #ifdef HACKDIR
     if (!dir)

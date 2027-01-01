@@ -1,4 +1,4 @@
-/* NetHack 5.0	files.c	$NHDT-Date: 1781973049 2026/06/20 16:30:49 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.448 $ */
+/* $NHDT-Header: NetHack 5.0 files.c 2026/11/03_16:37:53 NetHack-5.0:1.459 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Derek S. Ray, 2015. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -436,6 +436,8 @@ validate_prefix_locations(char *reasonbuf)
 
 /* fopen a file, with OS-dependent bells and whistles */
 /* NOTE: a simpler version of this routine also exists in util/dlb_main.c */
+/* NOTE: use fopen_userfile instead if the user controls the filename or
+   the directory in which it's placed (including the current directory) */
 FILE *
 fopen_datafile(const char *filename, const char *mode, int prefix)
 {
@@ -855,7 +857,7 @@ create_bonesfile(d_level *lev, char **bonesid, char errbuf[])
         nhfp->fpdef = (FILE *) 0;
         if (nhfp->fpdef) {
 #ifdef SAVEFILE_DEBUGGING
-            nhfp->fpdebug = fopen("create_bonesfile-debug.log", "a");
+            nhfp->fpdebug = fopen_userfile("create_bonesfile-debug.log", "a");
 #endif
         } else {
             failed = errno;
@@ -963,7 +965,7 @@ open_bonesfile(d_level *lev, char **bonesid)
         nhfp->fpdef = (FILE *) 0;
         if (nhfp->fpdef) {
 #ifdef SAVEFILE_DEBUGGING
-            nhfp->fpdebug = fopen("open_bonesfile-debug.log", "a");
+            nhfp->fpdebug = fopen_userfile("open_bonesfile-debug.log", "a");
 #endif
         }
         if (nhfp->structlevel) {
@@ -1180,7 +1182,7 @@ create_savefile(void)
             nhfp->fd = -1;
             nhfp->fpdef = (FILE *) 0;
 #ifdef SAVEFILE_DEBUGGING
-            nhfp->fplog = fopen("create-savefile.log", "w");
+            nhfp->fplog = fopen_userfile("create-savefile.log", "w");
 #endif
 #if defined(MICRO) || defined(WIN32)
             nhfp->fd = open(fq_save, O_WRONLY | O_BINARY | O_CREAT | O_TRUNC,
@@ -1239,7 +1241,7 @@ open_savefile(void)
             nhfp->fd = -1;
             nhfp->fpdef = (FILE *) 0;
 #ifdef SAVEFILE_DEBUGGING
-            nhfp->fplog = fopen("open-savefile.log", "w");
+            nhfp->fplog = fopen_userfile("open-savefile.log", "w");
 #endif
         }
 #ifdef MAC68K
@@ -1364,6 +1366,8 @@ plname_from_file(
     unsigned ln;
     char *result = 0;
     int sfstatus = 0;
+    boolean safe_to_recompress = FALSE;
+    char *targetfile;
 
     Strcpy(gs.SAVEF, filename);
 #ifdef COMPRESS_EXTENSION
@@ -1376,20 +1380,36 @@ plname_from_file(
             gs.SAVEF[sln - xln] = '\0';
     }
 #endif
-    nh_uncompress(gs.SAVEF);
+
+    targetfile =
+#ifdef VAR_PLAYGROUND
+        (char *) fqname(gs.SAVEF, SAVEPREFIX, 0);
+#else
+        gs.SAVEF;
+#endif
+
+    nh_uncompress(targetfile);
     if ((nhfp = open_savefile()) != 0) {
         if ((sfstatus = validate(nhfp, filename,
                                 without_wait_synch_per_file,
                                 additional_utd_flags)) == SF_UPTODATE) {
+            int plnres = 0;
+
             /* room for "name+role+race+gend+algn X" where the space before
                X is actually NUL and X is playmode: one of '-', 'X', or 'D' */
             ln = (unsigned) PL_NSIZ_PLUS;
             result = memset((genericptr_t) alloc(ln), '\0', ln);
-            get_plname_from_file(nhfp, result, FALSE);
+            plnres = get_plname_from_file(nhfp, result, (size_t) ln, FALSE);
+            if (plnres < 0) {
+                if (result)
+                    free((genericptr_t) result), result = 0;
+            }
         }
         close_nhfile(nhfp);
+        safe_to_recompress = TRUE;
     }
-    nh_compress(gs.SAVEF);
+    if (safe_to_recompress)
+        nh_compress(targetfile);
     return result; /* file's plname[]+playmode value */
 }
 #endif /* defined(SELECTSAVED) */
@@ -1583,7 +1603,10 @@ redirect(
         (void) fprintf(stderr,
                        "freopen of %s for %scompress failed; (%d) %s\n",
                        filename, uncomp ? "un" : "", errno, details);
+#if 0
         nh_terminate(EXIT_FAILURE);
+#endif
+        _exit(EXIT_FAILURE);  /* forked child: no atexit/window-port teardown */
     }
 }
 
@@ -1698,14 +1721,16 @@ docompress_file(const char *filename, boolean uncomp)
             redirect(filename, RDBMODE, stdin, uncomp);
             redirect(cfn, WRBMODE, stdout, uncomp);
         }
-        (void) setgid(getgid());
-        (void) setuid(getuid());
-        (void) execv(args[0], (char *const *) args);
+        if (nh_surrender_privs())
+            (void) execv(args[0], (char *const *) args);
         perror((char *) 0);
         (void) fprintf(stderr, "Exec to %scompress %s failed.\n",
                        uncomp ? "un" : "", filename);
         free((genericptr_t) cfn);
+#if 0
         nh_terminate(EXIT_FAILURE);
+#endif
+        _exit(EXIT_FAILURE);  /* forked child, no tear down */
     } else if (f == -1) {
         perror((char *) 0);
         pline("Fork to %scompress %s failed.", uncomp ? "un" : "", filename);
@@ -2466,6 +2491,13 @@ unlock_file(const char *filename)
 
 /* ----------  END FILE LOCKING HANDLING ----------- */
 
+/* ----------  BEGIN FILE PERMISSIONS HANDLING ----------- */
+
+/* fopen_userfile() has been relocated to hackperm.c so
+   NetHack and utilities can use it */
+
+/* ----------  END FILE PERMISSIONS HANDLING ----------- */
+
 /* ----------  BEGIN WIZKIT FILE HANDLING ----------- */
 
 staticfn FILE *
@@ -2482,25 +2514,10 @@ fopen_wizkit_file(void)
         (void) strncpy(gw.wizkit, envp, WIZKIT_MAX - 1);
     if (!gw.wizkit[0])
         return (FILE *) 0;
-
-#ifdef UNIX
-    if (access(gw.wizkit, 4) == -1) {
-        /* 4 is R_OK on newer systems */
-        /* nasty sneaky attempt to read file through
-         * NetHack's setuid permissions -- this is a
-         * place a file name may be wholly under the player's
-         * control
-         */
-        raw_printf("Access to %s denied (%d).", gw.wizkit, errno);
-        wait_synch();
-        /* fall through to standard names */
-    } else
-#endif
-        if ((fp = fopen(gw.wizkit, "r")) != (FILE *) 0) {
+    if ((fp = fopen_userfile(gw.wizkit, "r")) != (FILE *) 0) {
         return fp;
 #if defined(UNIX) || defined(VMS)
     } else {
-        /* access() above probably caught most problems for UNIX */
         raw_printf("Couldn't open requested wizkit file %s (%d).", gw.wizkit,
                    errno);
         wait_synch();
@@ -2508,7 +2525,7 @@ fopen_wizkit_file(void)
     }
 
 #if defined(MICRO) || defined(MAC68K) || defined(__BEOS__) || defined(WIN32)
-    if ((fp = fopen(fqname(gw.wizkit, CONFIGPREFIX, 0), "r")) != (FILE *) 0)
+    if ((fp = fopen_userfile(fqname(gw.wizkit, CONFIGPREFIX, 0), "r")) != (FILE *) 0)
         return fp;
 #else
 #ifdef VMS
@@ -2517,7 +2534,7 @@ fopen_wizkit_file(void)
         Sprintf(tmp_wizkit, "%s%s", envp, gw.wizkit);
     else
         Sprintf(tmp_wizkit, "%s%s", "sys$login:", gw.wizkit);
-    if ((fp = fopen(tmp_wizkit, "r")) != (FILE *) 0)
+    if ((fp = fopen_userfile(tmp_wizkit, "r")) != (FILE *) 0)
         return fp;
 #else /* should be only UNIX left */
     envp = nh_getenv("HOME");
@@ -2525,7 +2542,7 @@ fopen_wizkit_file(void)
         Sprintf(tmp_wizkit, "%s/%s", envp, gw.wizkit);
     else
         Strcpy(tmp_wizkit, gw.wizkit);
-    if ((fp = fopen(tmp_wizkit, "r")) != (FILE *) 0)
+    if ((fp = fopen_userfile(tmp_wizkit, "r")) != (FILE *) 0)
         return fp;
     else if (errno != ENOENT) {
         /* e.g., problems when setuid NetHack can't search home
@@ -2543,7 +2560,7 @@ fopen_wizkit_file(void)
 staticfn void
 wizkit_addinv(struct obj *obj)
 {
-    if (!obj || obj == &hands_obj)
+    if (!obj || Is_pseudoobj(obj))
         return;
 
     /* subset of starting inventory pre-ID */
@@ -2575,7 +2592,7 @@ proc_wizkit_line(char *buf)
     otmp = readobjnam(buf, (struct obj *) 0);
 
     if (otmp) {
-        if (otmp != &hands_obj) {
+        if (!Is_pseudoobj(otmp)) {
             wish_history_add(buf);
             wizkit_addinv(otmp);
         }
@@ -3199,6 +3216,9 @@ reveal_paths(int code)
 #ifdef UNIX
     char *endp, *envp, cwdbuf[PATH_MAX];
 #endif
+    if (nomakedefs.git_sha) {
+        raw_printf("NetHack Git Secure Hash: %s", nomakedefs.git_sha);
+    }
 #ifdef PREFIXES_IN_USE
     int i, maxlen = 0;
 
@@ -3377,6 +3397,7 @@ reveal_paths(int code)
                (int) (sizeof buf - 1 - strlen(buf)));
 #if defined(__APPLE__) /* UNIX+__APPLE__ => MacOSX aka OSX aka macOS */
     if (envp) {
+        /* note: access() here is safe as we don't actually open the file */
         if (access(buf, 4) == -1) { /* 4: R_OK, -1: failure */
             /* read access to default failed; might be protected excessively
                but more likely it doesn't exist; try first alternate:

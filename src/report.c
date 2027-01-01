@@ -1,4 +1,4 @@
-/* NetHack 5.0  report.c    $NHDT-Date: 1777240823 2026/04/26 22:00:23 $  $NHDT-Branch: to500 $:$NHDT-Revision: 1.19 $ */
+/* $NHDT-Header: NetHack 5.0 report.c 2026/09/25_13:07:53 NetHack-5.0:1.22 $ */
 /* Copyright (c) Kenneth Lorber, Kensington, Maryland, 2024 */
 /* NetHack may be freely redistributed.  See license for details. */
 
@@ -427,7 +427,9 @@ printf("ShellExecute returned: %p\n",rv);   // >32 is ok
             devnull =  open("/dev/null", O_WRONLY);
 #  endif
 
-            (void) execve(CRASHREPORT, (char * const *) xargv, environ);
+            /* the player's environment can influence what this runs */
+            if (nh_surrender_privs())
+                (void) execve(CRASHREPORT, (char * const *) xargv, environ);
             Sprintf(err, "Can't start " CRASHREPORT ": %.*s",
                     (int) (sizeof err
                            - sizeof "Can't start " CRASHREPORT ": "),
@@ -436,7 +438,7 @@ printf("ShellExecute returned: %p\n",rv);   // >32 is ok
 #  ifdef CRASHREPORT_EXEC_NOSTDERR
             (void) close(devnull);
 #  endif
-            exit(1);
+            _exit(EXIT_FAILURE); /* forked child */
         } else {
             int status;
             errno = 0;
@@ -534,6 +536,7 @@ NH_panictrace_gdb(void)
     const char *gdbpath = GDBVAR;
     const char *greppath = GREPVAR;
     char buf[BUFSZ];
+    struct nh_privs privs;
     FILE *gdb;
 
     if (gdbpath == NULL || gdbpath[0] == 0)
@@ -543,7 +546,11 @@ NH_panictrace_gdb(void)
 
     Snprintf(buf, sizeof buf, "%s -n -q %s %d 2>&1 | %s '^#'",
              gdbpath, ARGV0, getpid(), greppath);
+    /* the player controls ARGV0, and popen() has a shell interpret it */
+    if (!nh_drop_privs(&privs))
+        return FALSE;
     gdb = popen(buf, "w");
+    nh_regain_privs(&privs);
     if (gdb) {
         raw_print("  Generating more information you may report:\n");
         (void) fprintf(gdb, "bt\nquit\ny");

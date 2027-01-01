@@ -1,4 +1,4 @@
-/* NetHack 5.0	tradstdc.h	$NHDT-Date: 1781973090 2026/06/20 16:31:30 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.71 $ */
+/* $NHDT-Header: NetHack 5.0 tradstdc.h 2026/06/20_22:26:43 NetHack-5.0:1.73 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Robert Patrick Rankin, 2006. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -398,6 +398,12 @@ typedef genericptr genericptr_t; /* (void *) or (char *) */
 #endif
 #endif  /* __has_c_attribute(maybe_unused) */
 #endif  /* NH_C >= 202300L */
+/*
+ * __has_include
+ */
+#if defined(__has_include)
+#define HAS_INCLUDE 1
+#endif
 
 /*
  * Compiler-specific

@@ -1,4 +1,4 @@
-/* NetHack 5.0	extern.h	$NHDT-Date: 1778886716 2026/05/15 15:11:56 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.1558 $ */
+/* $NHDT-Header: NetHack 5.0 extern.h 2026/10/17_14:49:13 NetHack-5.0:1.1583 $ */
 /* Copyright (c) Steve Creps, 1988.                               */
 /* NetHack may be freely redistributed.  See license for details. */
 
@@ -325,7 +325,9 @@ extern int midnight(void);
 extern int l_get_config_errors(lua_State *) NONNULLARG1;
 #endif
 #endif
+#ifdef SAVECONFIG
 extern int do_write_config_file(void);
+#endif
 extern boolean parse_config_line(char *) NONNULLARG1;
 #ifdef USER_SOUNDS
 extern boolean can_read_file(const char *) NONNULLARG1;
@@ -877,6 +879,9 @@ extern int breakobj(struct obj *, coordxy, coordxy, boolean, boolean) NONNULLARG
 extern boolean breaktest(struct obj *) NONNULLARG1;
 extern boolean walk_path(coord *, coord *,
                          boolean(*)(void *, coordxy, coordxy), genericptr_t) NONNULLARG12;
+extern int calc_othrow_ranges(struct obj *, enum toss_types,
+                                       const struct throw_and_return_weapon *,
+                                       boolean, int *, int *);
 
 /* ### drawing.c ### */
 
@@ -892,6 +897,7 @@ extern void insert_branch(branch *, boolean) NONNULLARG1;
 extern void init_dungeons(void);
 extern void init_dungeon_cnames(void);
 extern s_level *find_level(const char *) NONNULLARG1;
+extern s_level *find_level_substr(const char *) NONNULLARG1;
 extern s_level *Is_special(d_level *) NONNULLARG1;
 extern branch *Is_branchlev(d_level *) NONNULLARG1;
 extern boolean builds_up(d_level *) NONNULLARG1;
@@ -1275,6 +1281,14 @@ extern long money_cnt(struct obj *) NO_NNARGS;
 extern void spot_checks(coordxy, coordxy, schar);
 extern int rounddiv(long, int);
 
+/* ### hackperm.c ### */
+
+extern FILE *fopen_userfile(const char *, const char *) NONNULLPTRS;
+extern FILE *fcreate_userfile(const char *) NONNULLPTRS;
+extern boolean nh_drop_privs(struct nh_privs *) NONNULLARG1;
+extern void nh_regain_privs(struct nh_privs *) NONNULLARG1;
+extern boolean nh_surrender_privs(void);
+
 /* ### strutil.c ### */
 
 extern void strbuf_init(strbuf_t *) NONNULLARG1;
@@ -1464,6 +1478,7 @@ extern boolean picking_at(coordxy, coordxy);
 extern void breakchestlock(struct obj *, boolean) NONNULLARG1;
 extern void reset_pick(void);
 extern void maybe_reset_pick(struct obj *);
+extern void maybe_reset_magic_key(struct obj *) NONNULLARG1;
 extern struct obj *autokey(boolean);
 extern int pick_lock(struct obj *, coordxy, coordxy, struct obj *);
 extern boolean u_have_forceable_weapon(void);
@@ -1685,6 +1700,7 @@ extern void free_omailcmd(struct obj *) NONNULLARG1;
 extern struct obj *mkobj_at(char, coordxy, coordxy, boolean);
 extern struct obj *mksobj_at(int, coordxy, coordxy, boolean, boolean);
 extern struct obj *mksobj_migr_to_species(int, unsigned, boolean, boolean);
+extern int mkobj_otyp_from_oclass(int);
 extern struct obj *mkobj(int, boolean) NONNULL;
 extern int rndmonnum_adj(int, int);
 extern int rndmonnum(void);
@@ -2039,7 +2055,8 @@ extern int dosuspend(void);
 extern void nt_regularize(char *);
 extern int(*nt_kbhit)(void);
 extern void Delay(int);
-boolean get_user_home_folder(char *, size_t);
+extern boolean get_user_home_folder(char *, size_t);
+extern boolean WindowsTerminalActive(void);
 # ifdef CRASHREPORT
 struct CRctxt;
 extern struct CRctxt *ctxp;
@@ -2208,6 +2225,10 @@ extern int set_keyhandling_via_option(void);
 extern void tty_utf8graphics_fixup(void);
 extern void tty_ibmgraphics_fixup(void);
 #endif /* ENHANCED_SYMBOLS */
+#ifdef WIN32CON
+extern const char *win32con_topl_fixup(const char *);
+#endif
+extern boolean wincon_WindowsTerminalActive(void);
 #endif /* WIN32 */
 
 /* ### o_init.c ### */
@@ -2313,6 +2334,7 @@ extern char *yname(struct obj *) NONNULL NONNULLARG1;
 extern char *Yname2(struct obj *) NONNULL NONNULLARG1;
 extern char *ysimple_name(struct obj *) NONNULL NONNULLARG1;
 extern char *Ysimple_name2(struct obj *) NONNULL NONNULLARG1;
+extern char *my_your_name(struct obj *obj) NONNULL NONNULLARG1;
 extern char *simpleonames(struct obj *) NONNULL NONNULLARG1;
 extern char *ansimpleoname(struct obj *) NONNULL NONNULLARG1;
 extern char *thesimpleoname(struct obj *) NONNULL NONNULLARG1;
@@ -2378,10 +2400,13 @@ extern void next_opt(winid, const char *) NONNULLARG2;
 extern int fruitadd(char *, struct fruit *) NONNULLARG1;
 extern boolean parsebindings(char *) NONNULLARG1;
 extern void oc_to_str(char *, char *) NONNULLARG12;
-extern void add_menu_cmd_alias(char, char);
-extern char get_menu_cmd_key(char);
-extern char map_menu_cmd(char);
+extern void add_menu_cmd_alias(char, int);
+extern char get_menu_cmd_key(int);
+extern int get_menu_key_cmd(char);
+extern void init_default_menu_keys(void);
 extern char *collect_menu_keys(char *, unsigned, boolean) NONNULLARG1;
+extern int get_menu_key_cmd_idx_by_key(char);
+extern int get_menu_key_cmd_idx_by_cmd(enum menu_keyb_cmds);
 extern void show_menu_controls(winid, boolean);
 extern void assign_warnings(uchar *) NONNULLARG1;
 extern char *nh_getenv(const char *) NONNULLARG1;
@@ -2792,7 +2817,8 @@ extern int dorecover(NHFILE *) NONNULLARG1;
 extern void restcemetery(NHFILE *, struct cemetery **) NONNULLARG12;
 extern void trickery(char *) NO_NNARGS;
 extern void getlev(NHFILE *, int, xint8) NONNULLARG1;
-extern void get_plname_from_file(NHFILE *, char *, boolean) NONNULLARG12;
+extern int get_plname_from_file(NHFILE *, char *, size_t, boolean) NONNULLARG12;
+ATTRNORETURN extern void plnabort(int) NORETURN;
 #ifdef SELECTSAVED
 extern int restore_menu(winid);
 #endif
@@ -3049,6 +3075,7 @@ extern boolean block_door(coordxy, coordxy);
 extern boolean block_entry(coordxy, coordxy);
 extern char *shk_your(char *, struct obj *) NONNULLPTRS;
 extern char *Shk_Your(char *, struct obj *) NONNULLPTRS;
+extern char *my_your(char *, struct obj *) NONNULLPTRS;
 extern void globby_bill_fixup(struct obj *, struct obj *) NONNULLARG12;
 /*extern void globby_donation(struct obj *, struct obj *); */
 extern void credit_report(struct monst *shkp, int idx,
@@ -3089,6 +3116,7 @@ extern const char *maybe_gasp(struct monst *) NONNULLARG1;
 extern const char *cry_sound(struct monst *) NONNULLARG1;
 extern int domonnoise(struct monst *) NONNULLARG1;
 extern int dotalk(void);
+extern const char *walltalkmsg(void);
 extern int tiphat(void);
 #ifdef USER_SOUNDS
 extern int add_sound_mapping(const char *) NONNULLARG1;
@@ -3964,6 +3992,7 @@ extern int wiz_show_wmodes(void);
 extern int wiz_smell(void);
 extern int wiz_telekinesis(void);
 extern int wiz_where(void);
+extern int wiz_throwranges(void);
 extern int wiz_wish(void);
 extern void makemap_remove_mons(void);
 extern void wiz_levltyp_legend(void);

@@ -1,4 +1,4 @@
-/* NetHack 5.0	monmove.c	$NHDT-Date: 1781973056 2026/06/20 16:30:56 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.284 $ */
+/* $NHDT-Header: NetHack 5.0 monmove.c 2026/06/20_22:26:43 NetHack-5.0:1.286 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Michael Allison, 2006. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -414,6 +414,7 @@ bee_eat_jelly(struct monst *mon, struct obj *obj)
         if (DEADMONSTER(mon))
             return 1; /* dead; apparently queen bees have been genocided */
         mon->mfrozen = m_delay, mon->mcanmove = 0;
+        mon->mtimed_sleep = 0;
         return 0; /* bee used its move */
     }
     return -1; /* a queen is already present; ordinary bee hasn't moved yet */
@@ -1634,10 +1635,10 @@ postmov(
                 dissolve_bars(mtmp->mx, mtmp->my);
                 return MMOVE_DONE;
             } else if (flags.verbose && canseemon(mtmp))
-                Norep("%s%s了铁栅栏%s.", Monnam(mtmp),
-                      /* pluralization fakes verb conjugation */
-                      makeplural(locomotion(ptr, "穿过")),
-                      passes_walls(ptr) ? "" : "之间");
+                Norep("%s%s%s了铁栅栏.", Monnam(mtmp),
+                      /* pluralization fakes verb conjugation */ //Francium-223评: 我可以说无可奉告吗...
+                      makeplural(locomotion(ptr, "穿")),
+                      passes_walls(ptr) ? "过" : "进"); //我知道不是进, 但是,,,
         } /* doors and bars */
 
         /* possibly dig */
@@ -2330,7 +2331,7 @@ stuff_prevents_passage(struct monst *mtmp)
     for (obj = chain; obj; obj = obj->nobj) {
         int typ = obj->otyp;
 
-        if (typ == COIN_CLASS && obj->quan > 100L)
+        if (obj->oclass == COIN_CLASS && obj->quan > 100L)
             return TRUE;
         if (obj->oclass != GEM_CLASS && !(typ >= ARROW && typ <= BOOMERANG)
             && !(typ >= DAGGER && typ <= CRYSKNIFE) && typ != SLING

@@ -1,4 +1,4 @@
-/* NetHack 5.0	macfile.c	$NHDT-Date: 1432512798 2015/05/25 00:13:18 $  $NHDT-Branch: master $:$NHDT-Revision: 1.11 $ */
+/* $NHDT-Header: NetHack 5.0 macfile.c 2015/05/25_00:13:18 NetHack-5.0:1.21 $ */
 /* Copyright (c) Jon W{tte, Hao-Yang Wang, Jonathan Handler 1992. */
 /* NetHack may be freely redistributed.  See license for details. */
 /*
@@ -276,7 +276,8 @@ macopen(const char *name, int flags, long fileType)
 
         if (openErr == fnfErr) {
             /* No HFS file: fall back to a read-only copy embedded as a
-               resource in the application ('File' resources, see Files.r). */
+               'File' resource in the application, if one exists (the
+               current build embeds none, so this normally fails). */
             return OpenHandleFile(s, fileType);
         } else if (openErr != noErr) {
             /* Locked, already open, etc.: a real error, not a cue to use

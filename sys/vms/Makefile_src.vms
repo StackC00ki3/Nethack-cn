@@ -1,4 +1,4 @@
-# NetHack 5.0 Makefile.src $NHDT-Date: 1654287121 2022/06/03 20:12:01 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.145 $
+# $NHDT-Header: NetHack 5.0 Makefile_src.vms 2026/10/10_01:02:03 NetHack-5.0:1.16 $
 # Copyright (c) 2024 by Michael Allison
 # NetHack may be freely redistributed.  See license for details.
 #
@@ -700,6 +700,7 @@ $(TARGETPFX)getpos.obj: getpos.c $(HACK_H)
 $(TARGETPFX)glyphs.obj: glyphs.c $(HACK_H)
 $(TARGETPFX)hack.obj: hack.c $(HACK_H)
 $(TARGETPFX)hacklib.obj: hacklib.c $(HACK_H)
+$(TARGETPFX)hackperm.obj: hackperm.c $(HACK_H)
 $(TARGETPFX)iactions.obj: iactions.c $(HACK_H)
 $(TARGETPFX)insight.obj: insight.c $(HACK_H)
 $(TARGETPFX)invent.obj: invent.c $(HACK_H)

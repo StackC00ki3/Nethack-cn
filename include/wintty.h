@@ -1,4 +1,4 @@
-/* NetHack 5.0	wintty.h	$NHDT-Date: 1781973092 2026/06/20 16:31:32 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.84 $ */
+/* $NHDT-Header: NetHack 5.0 wintty.h 2026/06/20_22:26:43 NetHack-5.0:1.87 $ */
 /* Copyright (c) David Cohrs, 1991,1992                           */
 /* NetHack may be freely redistributed.  See license for details. */
 
@@ -25,6 +25,7 @@ struct tty_perminvent_cell {
                          * 1-16             = NetHack color + 1
                          * 17..16,777,233   = 24-bit color  + 17
                          */
+    int glyphidx;
 };
 #endif
 
@@ -66,6 +67,7 @@ struct WinDesc {
     long nitems;           /* total number of items (MENU) */
     short how;             /* menu mode - pick 1 or N (MENU) */
     char menu_ch;          /* menu char (MENU) */
+    boolean cmd_overrides[SIZE(gm.mapped_menu_cmds)];
 #ifdef TTY_PERM_INVENT
     struct tty_perminvent_cell **cells;
 #endif
@@ -222,7 +224,7 @@ extern void putsyms(const char *);
 #ifdef CLIPPING
 extern void setclipped(void);
 #endif
-extern void docorner(int, int, int);
+extern void docorner(int, int, int, struct WinDesc *);
 extern void end_glyphout(void);
 extern void g_putch(int);
 #ifdef ENHANCED_SYMBOLS
@@ -300,6 +302,8 @@ extern win_request_info *tty_ctrl_nhwindow(winid, int, win_request_info *);
 
 #ifdef TTY_PERM_INVENT
 extern void tty_refresh_inventory(int start, int stop, int y);
+extern boolean perminvent_on_right_side(void);
+extern void ttyinv_fixup_gi(int);
 #endif
 
 /* termcap is implied if NO_TERMS is not defined */

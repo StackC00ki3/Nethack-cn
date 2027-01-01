@@ -1,4 +1,4 @@
-/* NetHack 5.0	allmain.c	$NHDT-Date: 1781973040 2026/06/20 16:30:40 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.304 $ */
+/* $NHDT-Header: NetHack 5.0 allmain.c 2026/08/23_22:51:13 NetHack-5.0:1.309 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Robert Patrick Rankin, 2012. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -43,6 +43,16 @@ early_init(int argc, char *argv[])
 staticfn void
 moveloop_preamble(boolean resuming)
 {
+    boolean refresh_inventory = FALSE;
+
+    refresh_inventory = (iflags.perm_invent
+#if defined(QT_GRAPHICS)
+        /* Qt needs this update_inventory, regardless of iflags.perm_invent,
+         * to first populate its paperdoll */
+                    || WINDOWPORT(Qt)
+#endif
+                        );
+
     /* if a save file created in normal mode is now being restored in
        explore mode, treat it as normal restore followed by 'X' command
        to use up the save file and require confirmation for explore mode */
@@ -100,9 +110,12 @@ moveloop_preamble(boolean resuming)
     }
 
     program_state.in_moveloop = 1;
-    /* for perm_invent preset at startup, display persistent inventory after
-       invent is fully populated and the in_moveloop flag has been set */
-    if (iflags.perm_invent)
+
+    /* for perm_invent preset at startup, and for certain window-ports,
+     * call update_inventory() after invent is fully-populated and the
+     * in_moveloop flag has been set.
+     */
+    if (refresh_inventory)
         update_inventory();
 }
 
@@ -173,6 +186,8 @@ void
 moveloop_core(void)
 {
     boolean monscanmove = FALSE;
+
+    gu.uasmon_top_of_moveloop = gu.uasmon_generation;
 
 #ifdef SAFERHANGUP
     if (program_state.done_hup)

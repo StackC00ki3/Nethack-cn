@@ -1,4 +1,4 @@
-/* NetHack 5.0	sfstruct.c	$NHDT-Date: 1781973066 2026/06/20 16:31:06 $  $NHDT-Branch: NetHack-5.0 $:$NHDT-Revision: 1.28 $ */
+/* $NHDT-Header: NetHack 5.0 sfstruct.c 2026/06/20_16:31:06 NetHack-5.0:1.33 $ */
 /* Copyright (c) Stichting Mathematisch Centrum, Amsterdam, 1985. */
 /*-Copyright (c) Michael Allison, 2025. */
 /* NetHack may be freely redistributed.  See license for details. */
@@ -515,7 +515,7 @@ bwrite(int fd, const genericptr_t loc, unsigned num)
     if (fd >= 0 && fd < SIZE(ofp)) {
         if (!ofp[fd]) {
             Snprintf(ofnamebuf, sizeof ofnamebuf, "bwrite_%02d.log", fd);
-            ofp[fd] = fopen(ofnamebuf, "w");
+            ofp[fd] = fopen_userfile(ofnamebuf, "w");
         }
         if (ofp[fd]) {
             fprintf(ofp[fd], "%08ld, %08ld, %d\n", ocnt,
@@ -568,7 +568,7 @@ mread(int fd, genericptr_t buf, unsigned len)
     if (fd >= 0 && fd < 9) {
         if (!ifp[fd]) {
             Snprintf(ifnamebuf, sizeof ifnamebuf, "mread_%02d.log", fd);
-            ifp[fd] = fopen(ifnamebuf, "w");
+            ifp[fd] = fopen_userfile(ifnamebuf, "w");
         }
         if (ifp[fd]) {
             fprintf(ifp[fd], "%08ld, %08ld, %d\n", icnt,
