@@ -3462,48 +3462,6 @@ optfn_race(int optidx, int req, boolean negated, char *opts, char *op)
 }
 
 staticfn int
-optfn_roguesymset(int optidx, int req, boolean negated UNUSED, char *opts,
-                  char *op)
-{
-    if (req == do_init) {
-        return optn_ok;
-    }
-    if (req == do_set) {
-        if (op != empty_optstr) {
-            if (gs.symset[ROGUESET].name)
-                free((genericptr_t) gs.symset[ROGUESET].name),
-                    gs.symset[ROGUESET].name = 0;
-            gs.symset[ROGUESET].name = dupstr(op);
-            if (!read_sym_file(ROGUESET)) {
-                clear_symsetentry(ROGUESET, TRUE);
-                config_error_add(
-                    "Unable to load symbol set \"%s\" from \"%s\"", op,
-                    SYMBOLS);
-                return optn_err;
-            } else {
-                if (!go.opt_initial && Is_rogue_level(&u.uz))
-                    assign_graphics(ROGUESET);
-                go.opt_need_redraw = go.opt_need_glyph_reset = TRUE;
-                go.opt_symset_changed = TRUE;
-            }
-        } else
-            return optn_err;
-        return optn_ok;
-    }
-    if (req == get_val || req == get_cnf_val) {
-        Sprintf(opts, "%s",
-                gs.symset[ROGUESET].name ? gs.symset[ROGUESET].name
-                                         : "default");
-        if (gc.currentgraphics == ROGUESET && gs.symset[ROGUESET].name)
-            Strcat(opts, ", active");
-        return optn_ok;
-    }
-    if (req == do_handler) {
-        return handler_symset(optidx);
-    }
-    return optn_ok;
-}
-
 optfn_role(
     int optidx,
     int req,
