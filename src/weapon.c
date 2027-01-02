@@ -53,7 +53,7 @@ static NEARDATA const char *const odd_skill_names[] = {
     "无技能", "徒手", /* use barehands_or_martial[] instead */
     "双持", "骑乘", "长棍", "军刀", "锤子", "鞭子",
     "攻击法术", "治疗法术", "预测法术",
-    "附魔法术", "神圣法术", "逃脱法术", "物质法术",
+    "迷惑法术", "神圣法术", "逃脱法术", "物质法术",
 };
 /* indexed via is_martial() */
 static NEARDATA const char *const barehands_or_martial[] = {

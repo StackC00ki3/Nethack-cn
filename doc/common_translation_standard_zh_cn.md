@@ -143,7 +143,7 @@
 |attack spells|攻击法术|
 |healing spells|治疗法术|
 |divination spells|预测法术|
-|enchantment spells|附魔法术|
+|enchantment spells|迷惑法术|
 |clerical spells|神圣法术|
 |escape spells|逃脱法术|
 |matter spells|物质法术|
