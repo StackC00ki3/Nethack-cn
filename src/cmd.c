@@ -1852,9 +1852,9 @@ struct ext_func_tab extcmdlist[] = {
               do_write_config_file,
               IFBURIED | GENERALCMD | NOFUZZERCMD, NULL },
 #endif
-    { 's',    "search", "search for traps and secret doors",
+    { 's',    "search", "搜索陷阱和暗门",
               dosearch, IFBURIED | CMD_M_PREFIX, "searching" },
-    { '*',    "seeall", "show all equipment in use",
+    { '*',    "seeall", "显示正在使用的所有装备",
               doprinuse, IFBURIED | GENERALCMD | CMD_M_PREFIX, NULL },
     { AMULET_SYM, "seeamulet", "显示正在戴着的护身符",
               dopramulet, IFBURIED | GENERALCMD | CMD_M_PREFIX, NULL },

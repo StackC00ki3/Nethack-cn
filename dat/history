@@ -255,7 +255,7 @@ Ingo Paschke设法重启了NetHack 5.0针对Amiga的移植工作, 他利用现�
 译器完成了这一任务. 他的工作成果已被分享, 因此得益于他的努力, 其他人现在可以轻
 松地为Amiga平台构建NetHack 5.0. 
 
-Ray Chason承担了NetHack 5.0MS-DOS 移植版的大部分维护工作, 包括将curses接口移植
+Ray Chason承担了NetHack 5.0 MS-DOS移植版的大部分维护工作, 包括将curses接口移植
 到该版本. Michael Allison确保了NetHack 5.0核心的变更仍能与MS-DOS移植版兼容, 并
 使其得以延续. 对MS-DOS移植版的交叉编译使这一目标得以实现, 且过程基本顺畅. 
 
@@ -266,11 +266,9 @@ Dion Nicolaas, Derek S. Ray和Yitzhak Sapir.
 开发团队怀着沉痛的心情, 谨此致敬并缅怀已故的Ron Van Iwaarden过去所作的贡献, 
 他曾是过去数个NetHack版本中OS/2版NetHack的唯一维护者. 我们将永远怀念Ron.
 
-NetHack 5.0.1于2026年12月23日发布. containing over 200 bug
-and security fixes. NetHack 5.0.1 brought back support for old
-m68k Mac and Atari, and for PowerPC Mac thanks to Ingo Paschke.
-Ray Chason provided some needed modernization to X11 font-handling.
-Joris Goosen added a Nintendo 3DS port.
+NetHack 5.0.1于2026年12月23日发布. 包含了超过200个bug和安全性修复. Ingo Paschke
+让NetHack 5.0.1重新支持了旧的m68k Mac、Atari和PowerPC Mac. Ray Chason为X11字体
+处理提供了一些必要的现代化. Joris Goosen增加了Nintendo 3DS平台支持.
 
 
 NetHack 官方网站由Ken Lorber维护, 地址为https://www.nethack.org/. 

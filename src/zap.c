@@ -6512,12 +6512,12 @@ tally_wish(char *bufcpy, struct obj *otmp,
                                wish);
             } else if (oldwishconduct[0] < u.uconduct.wishes) {
                 livelog_printf((LL_CONDUCT | LL_WISH | maybe_LL_arti),
-                               "made a wish - %s", wish);
+                               "许愿 - %s", wish);
             }
 
             if (oldwishconduct[2] < u.uconduct.failed_wishes) {
                 livelog_printf((LL_WISH | maybe_LL_arti),
-                               "wish failed for %s", wish);
+                               "许愿%s失败", wish);
             }
         }
         /* TODO? maybe generate a second event describing what was received

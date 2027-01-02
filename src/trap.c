@@ -6030,12 +6030,12 @@ untrap(
                 if (otmp->tknown && !otmp->otrapped)
                     continue;
                 if (otmp->tknown && otmp->otrapped && otmp->dknown)
-                    (void) safe_qbuf(qbuf, "解除这", "?",
-                                     otmp, xname, ansimpleoname, "个盒子");
+                    (void) safe_qbuf(qbuf, "解除", "?",
+                                     otmp, xname, ansimpleoname, "这个盒子");
                 else
                     (void) safe_qbuf(qbuf, "这里有",
                                      ". 检查里面有没有陷阱?", otmp,
-                                     doname, ansimpleoname, "个盒子");
+                                     doname, ansimpleoname, "盒子");
                 switch (ynq(qbuf)) {
                     case 'q':
                         return 0;

@@ -96,7 +96,7 @@ done2(void)
         && y_n("从教程切换回正常游戏?") == 'y') {
         abandon_tutorial = TRUE;
     } else {
-        c = paranoid_ynq(ParanoidQuit, "Really quit without saving?", TRUE);
+        c = paranoid_ynq(ParanoidQuit, "确定不保存直接退出?", TRUE);
         if (c == 'q')
             done_stopprint++;
     }

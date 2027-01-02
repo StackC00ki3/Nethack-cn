@@ -5686,15 +5686,20 @@ wizterrainwish(struct _readobjnam_data *d)
                          && (bp == p - 4 || p[-5] == ' ')) || !BSTRCMPI(bp, p - strlen("墙"), "墙")) {
         schar wall = HWALL;
 
-        if ((isok(u.ux, u.uy-1) && IS_WALL(levl[u.ux][u.uy-1].typ))
-            || (isok(u.ux, u.uy+1) && IS_WALL(levl[u.ux][u.uy+1].typ)))
+    /*
+     *  FIXME: creating any walls in the elemental planes probably
+     *         breaks various assumptions made in the code....
+     */
+
+        if ((isok(u.ux, u.uy - 1) && IS_WALL(levl[u.ux][u.uy - 1].typ))
+            || (isok(u.ux, u.uy + 1) && IS_WALL(levl[u.ux][u.uy + 1].typ)))
             wall = VWALL;
         madeterrain = TRUE;
         lev->typ = wall;
         lev->flags = 0;
         set_wallprop_from_str(bp);
-        fix_wall_spines(max(0,u.ux-1), max(0,u.uy-1),
-                        min(COLNO,u.ux+1), min(ROWNO,u.uy+1));
+        fix_wall_spines(max(1, u.ux - 1), max(0, u.uy - 1),
+                        min(COLNO - 1, u.ux + 1), min(ROWNO - 1, u.uy + 1));
         pline("一堵墙.");
     } else if (!BSTRCMPI(bp, p - 15, "secret corridor") || !BSTRCMPI(bp, p - strlen("暗道"), "暗道")) {
         if (lev->typ == CORR) {
